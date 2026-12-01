@@ -62,3 +62,19 @@
 
 - [x] **Uke 合成工作线程调度与围栏 watcher QoS**：已合并 `UniXNU/AdrenoMetal#84`（`bfb49d4e`）、`UniXNU/UniXNU#346`（含 `13774047` pin 对齐）与 `UniXNU/LLM-Docs#7`（`0d896a03`）；`sheng` macOS 27.3 `spindump` A/B 实测 `m2v-*` 工作线程由 `31` 提升至 `79`、`darwin_fence_watcher` 由 `31` 提升至 `37`。详述见 [开发指南](GPU_DEVELOPMENT_GUIDE.md#uke-合成工作线程调度策略)。
 - [x] **`m2v` / `AdrenoMetal` 小项修复合入**：已合并 `UniXNU/metal2vulkan#1`（`development` `edfe6cad`，`UniXNU` 仍锁定 `87a869f7`）、`UniXNU/AdrenoMetal#77`（iOS 线性纹理对齐钳制至 64 B）与 `UniXNU/AdrenoMetal#79`（命令缓冲回调与表面退休改用私有锁避免调用方 monitor 死锁），主仓 `UniXNU` 已同步锁定 `AdrenoMetal@bfb49d4e`（`13774047`）。
+
+## Uke 原神上游正确性修复
+
+Draft已发布（[Metal #80](https://github.com/UniXNU/AdrenoMetal/pull/80)／[core #335](https://github.com/UniXNU/UniXNU/pull/335)／[Docs #3](https://github.com/UniXNU/LLM-Docs/pull/3)）：FIFO预留清理、压缩资产用途、分离D32／S8及aspect读取；干净移植31项与16轮C接口通过，Apple目标资格待补。[依赖与验证](UKE_GENSHIN_UPSTREAM_REVIEW.md)
+
+
+## 已发布审查系列
+
+| 组 | 范围 | AdrenoMetal | UniXNU | LLM-Docs |
+| --- | --- | --- | --- | --- |
+| 1 | 正确性修复 | [#80](https://github.com/UniXNU/AdrenoMetal/pull/80) | [#335](https://github.com/UniXNU/UniXNU/pull/335) | [#3](https://github.com/UniXNU/LLM-Docs/pull/3) |
+| 2 | 复制优化 | [#81](https://github.com/UniXNU/AdrenoMetal/pull/81) | [#336](https://github.com/UniXNU/UniXNU/pull/336) | [#4](https://github.com/UniXNU/LLM-Docs/pull/4) |
+| 3 | opt-in共用存储 | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
+| 4 | 原生分离DS实验 | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
+
+全部保持Draft；当前组1。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。

@@ -24,3 +24,5 @@
 - [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)：macOS 27.3 `arm64e` 原生 Metal Bundle 发现与签名契约、私有 SPI 清单、内核 ABI、无 Vulkan 着色器编译链与 Rust PAC 符号重映射
 - [native-metal/M2V_REFERENCE_BASELINE.md](native-metal/M2V_REFERENCE_BASELINE.md)：`m2v` 阶段实测性能、CPU 拆解、内存/BO、应用兼容性与 120 Hz 系统避坑参考基线（NativeGPU 推进对照用）
 - [native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)：`NativeAdrenoMetalV2` `bot-debug` 点亮与 `nm01–nm04a` 120 Hz 优化报告、代码审查闭环及本地 CDC 视频录制工具用法
+
+- [Uke 原神上游审查](m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md)：独立正确性修复、复制优化及实验路径的依赖、验证与发布门禁

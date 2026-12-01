@@ -1,0 +1,34 @@
+# Uke 原神修复与优化上游审查
+
+| 维度 | 状态 |
+| --- | --- |
+| 平台 | Xiaomi Pad7／SM7675／Adreno732，iPadOS27.0.1 24A446 |
+| 上游代码基线 | AdrenoMetal a4f768f65f08cd7c1b1e33588a1d600774641049；UniXNU 47657585ad2b357de7d544e7bd94057d0cef6c13 |
+| 发布状态 | 四组全部已发布为Draft并互链；见下表。按1→2→3→4依赖推进，未合并 |
+| 既有PR | [AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)独立处理命令缓冲公开监视器死锁；本轮不重复携带 |
+| 证据约定 | 宿主移植回归、集成构建和用户实机反馈分别报告；原生私有接口实际调用／逐位结果未取得 |
+
+## 1. 可玩性修复
+
+| 项目 | 结果 |
+| --- | --- |
+| 原因与行为 | 放弃Enqueued命令缓冲时归还FIFO预留；压缩采样资产保留Metal元数据但不请求不可用附件用途；独立D32／S8使用组合scratch，读取采用按aspect快照 |
+| 提交 | 3个AdrenoMetal提交，配套2个UniXNU构建／回归提交；固定m2v development 87a869f7，重放既有0001–0014及0090–0092 |
+| 宿主移植 | 干净上游基线Linux llvmpipe＋Khronos层，31项通过；16轮C接口绑定／提前释放／提交完成通过；runtime未提交预留回归128次循环及后继推进通过，validation watch通过 |
+| 实机依据 | Uke集成修复版a6523bc6d82e用户确认大世界正常；该集成版还含iPadOS、视频及既有修复，上游审查分支须独立完成Apple目标资格 |
+| 代码范围 | 不带临时队列采样、自动GPU自检、性能默认开关或原生私有ABI |
+| 后续门禁 | Apple目标编译／签名及同上游分支实机回归；core合并前对齐Metal正式提交 |
+
+| 本地代码head | AdrenoMetal `e8a869150edf7c35b4687a9e39824a4491702d8a`；UniXNU `99fbf92748949e84c85b3ae21db360e67736d980` |
+
+
+## 已发布审查系列
+
+| 组 | 范围 | AdrenoMetal | UniXNU | LLM-Docs |
+| --- | --- | --- | --- | --- |
+| 1 | 正确性修复 | [#80](https://github.com/UniXNU/AdrenoMetal/pull/80) | [#335](https://github.com/UniXNU/UniXNU/pull/335) | [#3](https://github.com/UniXNU/LLM-Docs/pull/3) |
+| 2 | 复制优化 | [#81](https://github.com/UniXNU/AdrenoMetal/pull/81) | [#336](https://github.com/UniXNU/UniXNU/pull/336) | [#4](https://github.com/UniXNU/LLM-Docs/pull/4) |
+| 3 | opt-in共用存储 | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
+| 4 | 原生分离DS实验 | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
+
+全部保持Draft；当前组1。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
