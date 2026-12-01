@@ -27,6 +27,12 @@
 
 本地代码head：AdrenoMetal `378d1136a18179fc6e0849b4d25ee6a673ffc878`；UniXNU `41c611c384d28b87b1d6befb052f43339f92bb3b`。三仓PR已发布并互链，见下方总表。
 
+## 3. 首次共用存储候选
+
+上游草稿将共同D32S8存储设为opt-in，`m2v-ds-shared=1`或值型标记显式启用。先完整校验描述，首次GPU／view／参数访问后存储身份固定；公开view保留父描述符grants。集成主机16pass／4提交对照：独立28条，共用与普通组合附件均0条，逐位一致。C实机用户感觉相对B无明显变化，实际命中率／帧时间未测。干净上游移植opt-in开启时34项通过；未进行默认值推广。
+
+本地代码head：AdrenoMetal `3075b87810b24c595dbed4a49ee40266f1d2ba53`；UniXNU `ccbf929299a425281a72234786c87539bab7c9d9`。三仓PR已发布并互链，见下方总表。
+
 
 ## 已发布审查系列
 
@@ -37,4 +43,4 @@
 | 3 | opt-in共用存储 | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
 | 4 | 原生分离DS实验 | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
 
-全部保持Draft；当前组2。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
+全部保持Draft；当前组3。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。

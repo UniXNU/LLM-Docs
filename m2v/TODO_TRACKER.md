@@ -69,6 +69,8 @@
 
 本轮新增独立复制优化／native feedback对照审查提交，验证和未决门禁见[Uke上游审查](UKE_GENSHIN_UPSTREAM_REVIEW.md)。
 
+本轮新增独立opt-in共用存储审查提交，验证和未决门禁见[Uke上游审查](UKE_GENSHIN_UPSTREAM_REVIEW.md)。
+
 
 ## 已发布审查系列
 
@@ -79,4 +81,4 @@
 | 3 | opt-in共用存储 | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
 | 4 | 原生分离DS实验 | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
 
-全部保持Draft；当前组2。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
+全部保持Draft；当前组3。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
