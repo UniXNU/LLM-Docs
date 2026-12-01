@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-11-30
+- **更新时间**：2026-12-01
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -23,6 +23,49 @@
   - 硬件微测通过：`MTLVertexFormatFloat2 -> float4` 中心像素读回 `(0.062500, -0.062500, 0.000000, 1.000000)`（匹配 Apple Silicon）；原生 `512×512` `CAShapeLayer`（默认及 `CA_DISABLE_GENERIC_SHADERS=1`）`inside_blue = 30172/30171`、`outside_nonwhite = 0`；`get_num_samples()` 在 `1× / 2× / 4×` 读回 `1.000 / 2.000 / 4.000`；`8 bpp` 私有纹理采样 `8/8` 格式通过；`CoreImage` 滤镜 `7/7` 非零；`32` 个自重叠帧缓冲读取三角形全部累加为 `32/255`；`300×150` 未对齐线性目标 `4× MSAA` 清除返回 `status 4`。
   - 系统健康：`WindowServer` `runs = 1`，驱动 `runtime-stderr.log` 0 报错，Safari/WebKit 统一日志 `ANGLE: ERR` **0 条**，`MTLFunctionStitching` / `Metal library creation failed` **0 条**，无新增 `.ips` 崩溃。
 - 下一步：推进 `UniXNU/NativeMetal` 待合并 PR 合入与基线对齐，随后进入 Phase 5（120 Hz 量化基线采集与系统性性能优化）。
+
+### 2026-12-01：桌面回归修复与下游进度逐项上游化（`#20` 起）
+
+- 进度状态：待合并（[UniXNU/NativeMetal#20](https://github.com/UniXNU/NativeMetal/pull/20)–[#29](https://github.com/UniXNU/NativeMetal/pull/29) 已提交，见 §2；其余下游提交按“小而独立、上游确有同样问题”的顺序继续拆分提交）
+- 背景：下游分支（基于 `ed1ac63e`）在 `sheng` 上出现台前调度窗口缩回再恢复后丢 UI、玻璃层内容消失。统一日志里 WindowServer 每次开机有数百个命令缓冲区因 `nm_pm4_a740_emit_batch_inprocess status=-12` 整批丢弃。下游加了 emit 失败定位（记录 `file:line` 并转储失败批次），转储批次在主机回放全部复现，根因是 SYSMEM 帧缓冲读取路径把附件的 `array_pitch_bytes = stride × height` 交给描述符打包，UBWC 单层视图因此被拒（见 `#20`）。修复后同一设备开机日志 emit 失败 0、命令缓冲错误 0，台前调度与玻璃层恢复正常。
+- 验证结果：构建：通过；单测：按各 PR（`#20`、`#21`、`#26` 有新测试并先红后绿；ObjC 改动因上游无 ObjC 测试框架仅做语法检查）；实机：下游同改动通过，移植到 `feat/a740-bringup` 的版本均未上机
+- 证据类型：单轮实机（下游） + 构建/单测（移植版）
+- 对照测量（下游，单轮实机，不入任何代码仓）：
+  - 工具：自写 `nm-gpubench`。`Obs5Bench` 未公开，按 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md) 的场景描述用 ObjC++/Metal 重写，管线预建，每次一个命令缓冲；负载与 `Obs5Bench` 不同，绝对值不能与该基线直接比较。
+  - 条件：Xiaomi Pad 6S Pro `sheng`，macOS 27.3 `26C5035r`；两套镜像内核、Data 种子、启动参数（含 `gpu-owned-coherent=1 vsync-fixed=1 gpu-dcvs-min=8`）一致，只差 GPU 用户态。
+    - NativeMetal：下游驱动（等于 `#20` 修复 + 可选 GPU 时间戳）。
+    - m2v：`UniXNU/AdrenoMetal` `main` `a4f768f` + 开放 PR `#79`–`#84`，以及 `UniXNU/UniXNU` `main` `4765758` + PR `#338`、`#346`。
+  - 指标：每套 5 轮 × 60 次，取每轮 P50 的中位数。GPU 时间两边都取命令缓冲首尾的 `CP_ALWAYS_ON_COUNTER`（NativeMetal 用可选时间戳，m2v 用 Vulkan 时间戳）。
+
+    | 场景 | NativeMetal GPU / 墙钟 ms | m2v GPU / 墙钟 ms |
+    | --- | --- | --- |
+    | `pass_fusion_plain_1k`（1K，4 pass） | 0.150 / 0.319 | 0.256 / 0.497 |
+    | `fetch_blend_heavy`（720p，64 次帧缓冲读取 draw） | 11.01 / 11.44 | 11.00 / 11.60 |
+    | `blur_chain_offscreen`（3048×2032，7 pass） | 5.94 / 6.41 | 6.22 / 6.90 |
+
+  - 正确性：NativeMetal 7/7 场景通过；m2v `fetch_blend_order`（单 draw 自重叠帧缓冲读取混合）每轮错 261,575 / 261,968 覆盖像素，与 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md) 记录的既有差异同类（该场景重叠更深）。轮间差 < 2%。
+- 下一步：继续拆分提交下游其余改动（反射约束的 bindless 切片、`SB6_FS_TEX` 顺序、GPU 时间戳与基准工具、emit 失败诊断、AIR 编译器若干修复等）；BC1–BC7 与 PR `#19` 同值不同名，改为与 `#19` 协调。
+
+
+### 2026-12-01（续）：其余下游进度整体移植、集成验证并提交（`#31`–`#60`、Adreno740 `#33`）
+
+- 进度状态：待合并。
+  - 其余各项都按“上游确有同样问题/缺口”逐项核对后重新移植。决定不提的有：Mesa 初始化加锁（Mesa 已线程安全）、CoreImage 拼接常量（上游复现不出）、分桶 BO 缓存、scratch 复用、完成路径合并、MTLCompiler 回复缓存（在上游收益可忽略或与已有机制重复）。BC1–BC7 与 `#19`/`#30` 重合，不提。
+  - 交叉合并说明写在各 PR 的 “Merge notes” 里：函数克隆要复制的新 ivar、air-to-nir `kRevision` 递增、测试辅助函数去重等。
+- 提交前查重：上游新开的 `#30`（A750 AAA bringup）逐项按内容核对，与本批无重复，只有文本冲突；它的 `ACCESS_CAN_REORDER` 作用于 `load_global`，本批 `#44` 作用于 SSBO/常量缓冲，两者互补。
+- 验证结果：
+  - 构建：通过。
+  - 单测：通过。集成分支（`feat/a740-bringup` `87877ed` + `#20`–`#60`）上，`cargo test` 89/0、`pm4_a740_test` ASan/UBSan、ObjC 主机测试 27/0（含实 Mesa）、实 Mesa `test_air_v6_unit` 26/0、`arm64e` `-O3 -Werror` 编译均通过。
+  - 实机：集成镜像单轮通过（各 PR 未单独上机）。
+- 证据类型：构建/单测 + 单轮实机（Xiaomi Pad 6S Pro `sheng`，macOS 27.3 `26C5035r`，集成镜像）。
+- 实机结果：
+  - 用户目视台前调度、玻璃层、静止与拖窗：无回归。驱动 emit 失败 0、命令缓冲错误 0。
+  - `nm-gpubench` 5 轮 × 60 次全过，GPU p50 与 `#20`–`#29` 时期的下游驱动对比：
+    - `fetch_blend_heavy` 11.0 → **3.85 ms**（m2v 11.0 ms）。推测主要来自 `#44`，与 `#33` 未拆开验证。
+    - 1K 融合 0.151 ms、3K 模糊链 5.96 ms，持平。
+  - 共享纹理句柄往返成功（`#51`）；四种 16 位格式清屏读回与 Apple M5 逐值一致（`#34`）。
+  - Method 21 16834 次提交 0 失败（`#60` + 同格式下游内核）；WindowServer 8 个线程实时优先级 79R（`#58`）。
+- 未解决：Music 图标以 IconServices 未缓存的尺寸重新渲染时，有散落白色斑点，Apple GPU 渲染干净。来源（本批还是基线）尚未二分。
 
 ---
 
@@ -50,6 +93,47 @@
 | [UniXNU/NativeMetal#16](https://github.com/UniXNU/NativeMetal/pull/16) | `fix(pm4,objc)`: `VFD_DEST_CNTL.WRITEMASK` 按着色器输入 `compmask` 编程 | `59acfdd83953a67974aa3debd75c4b6fda0969e6` | 已合并（`e27eb323`） | 构建：通过；单测：通过（PM4 ASan + ObjC 0 错）；实机：通过 | 单轮实机（根治 Safari/Music/音量 HUD/控制中心全屏斜线与缺失图标）；`#11` 含同类改动 |
 | [UniXNU/NativeMetal#17](https://github.com/UniXNU/NativeMetal/pull/17) | `feat(air-to-nir,objc)`: 支持 `air.get_num_samples.i32/i16` 并按采样数（1/2/4）特化编译 | `57adcf19181a8220e1645005c5535bf11c4bdded` | 已合并（`e27eb323`） | 构建：通过（`-Werror`）；单测：通过（实 Mesa ASan 14/14 + ObjC 0 错）；实机：通过 | 单轮实机（`1/2/4` 读回精确，WebKit `ANGLE: ERR` 清零） |
 | [UniXNU/NativeMetal#18](https://github.com/UniXNU/NativeMetal/pull/18) | `fix(objc,plan,ffi)`: 自有线性 RT 高度 4 行补齐、延迟 `set*StoreAction:` 与只读缓存回退 | `9007a2d34889ae4739c334531390a10aeb481682` | 已合并（`e27eb323`） | 构建：通过；单测：通过（`metal-plan` 23/23 + ObjC 0 错）；实机：通过 | 单轮实机（桌面回归通过） |
+| [UniXNU/NativeMetal#20](https://github.com/UniXNU/NativeMetal/pull/20) | `fix(pm4-a740)`: 单层 UBWC/TILE6_3 视图接受 `stride × height` 数组跨距（不再要求与 UBWC 层大小一致、不要求 4 KiB 对齐） | `549d95a40ad3c063452f4e93ff240555bb19c07b` | 待合并 | 构建：通过；单测：通过（新测试先红后绿，`pm4_a740_test` ASan/UBSan + `cargo test` 78/0）；实机：下游同改动通过，移植版未验证 | 单轮实机（WindowServer 帧缓冲读取整批 `-12` 丢弃的根因：台前调度恢复、玻璃层丢 UI；三个转储批次主机回放复现并修复） |
+| [UniXNU/NativeMetal#21](https://github.com/UniXNU/NativeMetal/pull/21) | `fix(backend,objc)`: 回收的 owned 池纹理按新 BO 重新初始化（UBWC 像素区清零；TILE6_3 / 线性清零并标 CPU 已写） | `ddfac717081bb8f235d9b088409571996f509102` | 待合并 | 构建：通过；单测：通过（Rust 新测试先红后绿，`cargo test` 79/0；`.mm` 语法检查 0/0）；实机：下游同改动通过，移植版未验证 | 源码审查 + 下游实机（无单独 A/B） |
+| [UniXNU/NativeMetal#22](https://github.com/UniXNU/NativeMetal/pull/22) | `fix(objc)`: GPU 只读资源上的“声明写”（`useResource:` 写用途、无反射绑定）按读处理，确定写仍拒绝 | `9730a7c1777b2e2ce9c8c1b202c190b9be952790` | 待合并 | 构建：通过（`.mm` 语法检查 0/0）；单测：未验证（上游无 ObjC 测试框架）；实机：下游同改动通过，移植版未验证 | 单轮实机（Music/活动监视器/Safari 图标渲染检查恢复，统一日志命令缓冲错误 0） |
+| [UniXNU/NativeMetal#23](https://github.com/UniXNU/NativeMetal/pull/23) | `fix(objc)`: `setCullMode:` / `setFrontFacingWinding:` / `setTriangleFillMode:` 重发管线状态时同时置顶点缓冲脏（管线发射会把 `VFD_CNTL_0` 清零） | `03526a4ac1ddb7563c2ea952bb97590345eed21a` | 待合并 | 构建：通过（`.mm` 语法检查 0/0）；单测：未验证（上游无 ObjC 测试框架）；实机：未单独复现 | 源码审查 |
+| [UniXNU/NativeMetal#24](https://github.com/UniXNU/NativeMetal/pull/24) | `fix(objc)`: 纹理描述符缓存用原子状态一次性发布，消除多线程编码器读到半写描述符的数据竞争 | `c2d1e25c3caa8160308365843ff5b30acde9d255` | 待合并 | 构建：通过（`.mm` 语法检查 0/0）；单测：未验证；实机：下游同方案运行无回归，移植版未验证 | 源码审查 |
+| [UniXNU/NativeMetal#25](https://github.com/UniXNU/NativeMetal/pull/25) | `fix(objc)`: 创建纹理时拒绝未映射像素格式（`NM_FMT_NONE`），补齐设备 `newTexture` / `newLinearTexture` / `heapTextureSizeAndAlign` | `240078e609c46a69a5252c82a6946d4bd963506d` | 待合并 | 构建：通过（`.mm` 语法检查 0/0）；单测：未验证；实机：下游同改动运行，移植版未验证 | 源码审查 |
+| [UniXNU/NativeMetal#26](https://github.com/UniXNU/NativeMetal/pull/26) | `fix(pm4-a740)`: R8/RG8 sRGB 的 GMEM 清屏做 sRGB 编码；NaN 清屏分量打包为 0（原为 NaN→整数未定义行为） | `b234ca9c192a4ba17c5eec1cfea1c5647c74ca74` | 待合并 | 构建：通过；单测：通过（新测试先红后绿，UBSan 报 NaN 转换；`cargo test` 78/0）；实机：未验证 | 构建/单测 |
+| [UniXNU/NativeMetal#27](https://github.com/UniXNU/NativeMetal/pull/27) | `fix(objc)`: 每个 `MTLSharedEventListener` 复用一个 `IOSurfaceSharedEventListener`（原来每次 `notifyListener:` 新建 Mach 端口与 dispatch source） | `93e1dec9198cfa02f3bbbd315adb42a1cf670f6d` | 待合并 | 构建：通过（`.mm` 语法检查 0/0）；单测：未验证；实机：下游同改动运行，移植版未验证 | 源码审查 |
+| [UniXNU/NativeMetal#28](https://github.com/UniXNU/NativeMetal/pull/28) | `feat(ffi,objc,tools)`: 可选的真实 GPU 命令缓冲时间戳（`NM_GPU_TIMESTAMPS=1`，首尾采样 `CP_ALWAYS_ON_COUNTER`）与 `tools/nm-gpubench` 基准工具 | `5eb813321412a95796abe9e557b82fc3e6723dbd` | 待合并 | 构建：通过；单测：通过（FFI 新测试，`cargo test` 79/0；`.mm` 语法检查 0/0）；实机：下游同改动通过，移植版未验证 | 单轮实机（5 轮 × 60 次，GPU 跨度全部为正，轮间差 < 2%；见 §1 对照测量） |
+| [UniXNU/NativeMetal#29](https://github.com/UniXNU/NativeMetal/pull/29) | `feat(pm4,ffi,tools)`: emit 失败时记录触发的检查（`file:line`、命令序号、opcode），并把每进程前 3 个失败批次连同 emit 配置转储到 `/private/var/tmp/NativeAdrenoMetal.cache/`（`NMEMITF2`），附主机回放工具 `tools/nm-emit-replay` | `5713f7538e2f23cbab379f8a3a3c9abd022e22f9` | 待合并 | 构建：通过；单测：通过（`pm4_a740_test` 记录与清除失败点，`cargo test` 78/0）；实机：下游同改动通过，移植版未验证 | 单轮实机（定位 WindowServer `-12` 到 SYSMEM 帧缓冲读取描述符检查，促成 `#20`） |
+| [UniXNU/NativeMetal#31](https://github.com/UniXNU/NativeMetal/pull/31) | `build(pm4-a740)`: emitter 的 try/catch 仅在开启异常时编译，允许 `-fno-exceptions` 发布构建 | `e73e76d47b664d8db19b763ad5f25d669afbf53c` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#32](https://github.com/UniXNU/NativeMetal/pull/32) | `test(air-to-nir)`: 16c 测试改为期待常量空指针读取降为零（上游既有失败） | `af3437c03b87287ac48cbcd88fe7adf8d16aa5ed` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#33](https://github.com/UniXNU/NativeMetal/pull/33) | `fix(pm4-a740)`: 帧缓冲读取的 `SB6_FS_TEX` 加载移到每次管线绑定（`SP_UPDATE_CNTL`）之后；融合缝处关闭 SDS | `861672866643d61324198e6f3f2ebb40489b6dc5` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#34](https://github.com/UniXNU/NativeMetal/pull/34) | `fix(pm4-a740)`: 新增 B5G6R5/A1BGR5/ABGR4/BGR5A1；RGB9E5、SNORM16 清屏按 Mesa 打包 | `d20c9a8d70be1e7bd07723381faeb5a3ad2f7922` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#35](https://github.com/UniXNU/NativeMetal/pull/35) | `perf(plan,pm4-a740)`: 非对齐 1x 颜色附件用精确矩形 CP_BLIT 写回，奇数高线性 RT 留在 GMEM | `c0405f39b503655e7aa6240c1e03fdb38c371591` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#36](https://github.com/UniXNU/NativeMetal/pull/36) | `perf(plan)`: 单 draw 的 Load+Store pass 走 SYSMEM | `f66b2d2eb59f0d63f8f88319b40a9f0364c48e0e` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#37](https://github.com/UniXNU/NativeMetal/pull/37) | `perf(pm4-a740)`: GMEM 读写裁剪到 scissor 并集并跳过无关 tile | `bd1636bf7ffe07649b938db37cd3d9ec5f450790` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#38](https://github.com/UniXNU/NativeMetal/pull/38) | `perf(pm4-a740)`: 每段 BO 引用与 pass 级 BO 集合改为索引查找 | `514a53f4edad4b14265de476ba765e0261de3b66` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#39](https://github.com/UniXNU/NativeMetal/pull/39) | `perf(pm4-a740)`: IB 容量按包检查一次 | `ed01b284985686f8715df5280730d8522a24236e` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#40](https://github.com/UniXNU/NativeMetal/pull/40) | `fix(air-to-nir)`: 从同一 metallib 的兄弟条目和改编名解析 visible 函数 | `0d3c9006c0a4f89b1dcb123578671e581aabcb59` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#41](https://github.com/UniXNU/NativeMetal/pull/41) | `fix(air-to-nir)`: CFG 降低前用 SCCP 剪掉函数常量死块（收益较窄） | `69bc240832a5740d8f34e017a4877feffb2b73d3` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#42](https://github.com/UniXNU/NativeMetal/pull/42) | `feat(air-to-nir)`: 按 manifest 预编译 FC 特化变体，可选采集日志 | `1412be333e39db914f501a55c1fe9978cf438d97` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#43](https://github.com/UniXNU/NativeMetal/pull/43) | `fix(air-to-nir)`: 支持资源数组参数并保留纹理指针来源 | `c593ebbd23e29f9e4c564b2042a20f4f13d43b1c` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#44](https://github.com/UniXNU/NativeMetal/pull/44) | `perf(air-to-nir)`: 只读缓冲读取可重排，ir3 可预载（与 #30 的 `load_global` 互补） | `052f9f19e536ed06c246b129cdac95ed03dcd9f3` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#45](https://github.com/UniXNU/NativeMetal/pull/45) | `test(objc)`: 主机 ObjC++ 运行时测试框架（mock FFI） | `c70ef8fb3b2e941bdbee6d7c8b72c946c032d910` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#46](https://github.com/UniXNU/NativeMetal/pull/46) | `fix(objc)`: 补齐 macOS 27 客户端无条件调用的 57 个选择器与 `MTLResidencySet`，能力回答如实 | `39c09d2db4e19e215b68f679e81d46a1299da289` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#47](https://github.com/UniXNU/NativeMetal/pull/47) | `feat(objc)`: 驱动拒绝记到 `org.unixnu.nativemetal`，每个原因一次 | `efd6760a645ec8cb6561f2a029589195864ff5bf` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#48](https://github.com/UniXNU/NativeMetal/pull/48) | `fix(objc)`: 收集并去重 `MTLLinkedFunctions.groups` | `16136bf6ffa9a7d85b634b62bffe40159db42a65` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#49](https://github.com/UniXNU/NativeMetal/pull/49) | `fix(objc)`: 链接预载库与编译选项库中的函数 | `6dc2b1114a418db41ed62e6b7edf4a97e04b49f2` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#50](https://github.com/UniXNU/NativeMetal/pull/50) | `perf(objc)`: 库内缓存已编译的特化函数 | `593c830b29f94d78a91f19380a4c92ca66761837` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#51](https://github.com/UniXNU/NativeMetal/pull/51) | `feat(objc)`: 支持共享纹理句柄 | `9e8f1623348f321105de02048990af2bbe63121c` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#52](https://github.com/UniXNU/NativeMetal/pull/52) | `fix(objc)`: bindless 切片覆盖反射到的最高槽位 | `7c07715a628e09bf2cfa819b859823ec56801a7f` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#53](https://github.com/UniXNU/NativeMetal/pull/53) | `feat(objc)`: 管线与函数反射（air-to-nir 纯元数据检视 C-ABI） | `1b5b0564e313ad8bdc7aaf78e9dfbefaa09410d6` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#54](https://github.com/UniXNU/NativeMetal/pull/54) | `fix(objc)`: Core Image 滤镜 SPI 由驱动自己发 MTLCompiler request 5 链接 | `e774054fd7e1fec795e9263f04afeac455ace6a2` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#55](https://github.com/UniXNU/NativeMetal/pull/55) | `perf(objc)`: bytesNoCopy 锚点先查范围再取 owner | `d7c7ea893b60c40ba25dee37bd3096f6d5dfaade` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#56](https://github.com/UniXNU/NativeMetal/pull/56) | `perf(objc)`: AIR 编译改用独立锁，不再占设备状态锁 | `7623a0763beba5031833b18045c19999d8d19db9` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#57](https://github.com/UniXNU/NativeMetal/pull/57) | `perf(objc)`: 异步编译按调用方 QoS 运行 | `bdaa1d5d97d0ac31400d5c708c0d0dbbf4ab7a4b` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#58](https://github.com/UniXNU/NativeMetal/pull/58) | `perf(objc)`: WindowServer 提交/完成工作改在沿用合成器实时策略的执行线程上 | `0dab69d6ca68ae5de45b6d5546623c616e2097f0` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#59](https://github.com/UniXNU/NativeMetal/pull/59) | `perf(ffi)`: 命令计划载荷进可复用 arena 并按设备池化 | `0c160d0a7ed6ec43af18470dd7ede84bc741928c` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/NativeMetal#60](https://github.com/UniXNU/NativeMetal/pull/60) | `feat(backend)`: Adreno740 Method 21 可变长提交清单（需 UniXNU/Adreno740#33） | `3a26cbc48d0b1175bcbe8e8ea74bb3c8dc2c258b` | 待合并 | 构建：通过；单测：通过；实机：集成镜像通过（未单独上机） | 构建/单测 + 集成镜像单轮实机 |
+| [UniXNU/Adreno740#33](https://github.com/UniXNU/Adreno740/pull/33) | `feat(abi,submit)`: Method 21 可变长提交清单（内核侧；附 `NativeAdrenoClient::open` 能力位修复） | `2e63cfe8074b56324c7037fb24a935b8058b50e5` | 待合并 | 构建：主机 ASan/UBSan 测试通过，内核态 `build-arm-driver.py` 未跑；实机：同线上格式的下游内核 + #60 全部提交走 Method 21 | 主机测试 + 单轮实机（下游内核） |
 
 ### 暂缓提交上游的本地基础改动（待与 `#10` / `#11` 合入后再对齐重放）
 
