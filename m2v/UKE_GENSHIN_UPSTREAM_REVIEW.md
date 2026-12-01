@@ -33,6 +33,16 @@
 
 本地代码head：AdrenoMetal `3075b87810b24c595dbed4a49ee40266f1d2ba53`；UniXNU `ccbf929299a425281a72234786c87539bab7c9d9`。三仓PR已发布并互链，见下方总表。
 
+## 4. 原生分离接口实验稿
+
+Turnip私有query／begin v1针对独立optimal tiled D32／S8，单采样2D同尺寸单mip／layer，无resolve／高级flags；m2v分别追踪两图layout／manifest／retirement。深度LRZ／UBWC与模板FDL分别跟随来源，私有pair暂不参与pass fusion。该跨仓ABI需要配套Mesa补丁，标准Vulkan契约保持原样。
+
+本地上游草稿保持opt-in，移除普通设备创建时自动执行的GPUprobe；`split_ds::probe`仅显式调用。D集成用户反馈略流畅，但未取得可读private_begins／逐位结果；全场景回退覆盖率未测。干净上游移植35项fallback回归通过。宿主入口契约通过和集成arm64e签名不作为原生GPU逐位资格。Mesa补丁在上游记录序列的临时索引中可三方干净应用；该上游组合仍需编译、LRZ／GMEM／BO与实机门禁，故配套core草稿暂不把该补丁加入默认compiler列表。
+
+原生实验稿只收集设计反馈，补齐上述门禁前不进入生产默认配置。
+
+本地代码head：AdrenoMetal `324f6e172721523b803d75d0d76a33b592441a01`；UniXNU `0f8cf85ccc4ceec4c562803bb772d1233e8b8c9a`。三仓PR已发布并互链，见下方总表。
+
 
 ## 已发布审查系列
 
@@ -43,4 +53,4 @@
 | 3 | opt-in共用存储 | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
 | 4 | 原生分离DS实验 | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
 
-全部保持Draft；当前组3。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
+全部保持Draft；当前组4。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
