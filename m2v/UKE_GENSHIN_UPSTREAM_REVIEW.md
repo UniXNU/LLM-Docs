@@ -21,6 +21,12 @@
 
 | 本地代码head | AdrenoMetal `e8a869150edf7c35b4687a9e39824a4491702d8a`；UniXNU `99fbf92748949e84c85b3ae21db360e67736d980` |
 
+## 2. 复制优化与原生反馈对照
+
+动作／区域裁剪与同命令缓冲相邻pass保留在独立提交中。其他编码器、事件与commit前物化，精确匹配view身份；native feedback默认关闭。固定C接口负载32→22→6条、81920→59392→18432B属于集成主机负载，实机仅用户主观A／B略流畅，未采集帧时间。干净上游移植32项回归通过，native feedback开启；Apple目标资格待补。
+
+本地代码head：AdrenoMetal `378d1136a18179fc6e0849b4d25ee6a673ffc878`；UniXNU `41c611c384d28b87b1d6befb052f43339f92bb3b`。三仓PR已发布并互链，见下方总表。
+
 
 ## 已发布审查系列
 
@@ -31,4 +37,4 @@
 | 3 | opt-in共用存储 | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
 | 4 | 原生分离DS实验 | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
 
-全部保持Draft；当前组1。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
+全部保持Draft；当前组2。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
