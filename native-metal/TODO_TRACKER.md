@@ -26,7 +26,7 @@
 
 ### 2026-12-01：桌面回归修复与下游进度逐项上游化（`#20` 起）
 
-- 进度状态：待合并（[UniXNU/NativeMetal#20](https://github.com/UniXNU/NativeMetal/pull/20)–[#28](https://github.com/UniXNU/NativeMetal/pull/28) 已提交，见 §2；其余下游提交按“小而独立、上游确有同样问题”的顺序继续拆分提交）
+- 进度状态：待合并（[UniXNU/NativeMetal#20](https://github.com/UniXNU/NativeMetal/pull/20)–[#29](https://github.com/UniXNU/NativeMetal/pull/29) 已提交，见 §2；其余下游提交按“小而独立、上游确有同样问题”的顺序继续拆分提交）
 - 背景：下游分支（基于 `ed1ac63e`）在 `sheng` 上出现台前调度窗口缩回再恢复后丢 UI、玻璃层内容消失。统一日志里 WindowServer 每次开机有数百个命令缓冲区因 `nm_pm4_a740_emit_batch_inprocess status=-12` 整批丢弃。下游加了 emit 失败定位（记录 `file:line` 并转储失败批次），转储批次在主机回放全部复现，根因是 SYSMEM 帧缓冲读取路径把附件的 `array_pitch_bytes = stride × height` 交给描述符打包，UBWC 单层视图因此被拒（见 `#20`）。修复后同一设备开机日志 emit 失败 0、命令缓冲错误 0，台前调度与玻璃层恢复正常。
 - 验证结果：构建：通过；单测：按各 PR（`#20`、`#21`、`#26` 有新测试并先红后绿；ObjC 改动因上游无 ObjC 测试框架仅做语法检查）；实机：下游同改动通过，移植到 `feat/a740-bringup` 的版本均未上机
 - 证据类型：单轮实机（下游） + 构建/单测（移植版）
@@ -81,6 +81,7 @@
 | [UniXNU/NativeMetal#26](https://github.com/UniXNU/NativeMetal/pull/26) | `fix(pm4-a740)`: R8/RG8 sRGB 的 GMEM 清屏做 sRGB 编码；NaN 清屏分量打包为 0（原为 NaN→整数未定义行为） | `b234ca9c192a4ba17c5eec1cfea1c5647c74ca74` | 待合并 | 构建：通过；单测：通过（新测试先红后绿，UBSan 报 NaN 转换；`cargo test` 78/0）；实机：未验证 | 构建/单测 |
 | [UniXNU/NativeMetal#27](https://github.com/UniXNU/NativeMetal/pull/27) | `fix(objc)`: 每个 `MTLSharedEventListener` 复用一个 `IOSurfaceSharedEventListener`（原来每次 `notifyListener:` 新建 Mach 端口与 dispatch source） | `93e1dec9198cfa02f3bbbd315adb42a1cf670f6d` | 待合并 | 构建：通过（`.mm` 语法检查 0/0）；单测：未验证；实机：下游同改动运行，移植版未验证 | 源码审查 |
 | [UniXNU/NativeMetal#28](https://github.com/UniXNU/NativeMetal/pull/28) | `feat(ffi,objc,tools)`: 可选的真实 GPU 命令缓冲时间戳（`NM_GPU_TIMESTAMPS=1`，首尾采样 `CP_ALWAYS_ON_COUNTER`）与 `tools/nm-gpubench` 基准工具 | `5eb813321412a95796abe9e557b82fc3e6723dbd` | 待合并 | 构建：通过；单测：通过（FFI 新测试，`cargo test` 79/0；`.mm` 语法检查 0/0）；实机：下游同改动通过，移植版未验证 | 单轮实机（5 轮 × 60 次，GPU 跨度全部为正，轮间差 < 2%；见 §1 对照测量） |
+| [UniXNU/NativeMetal#29](https://github.com/UniXNU/NativeMetal/pull/29) | `feat(pm4,ffi,tools)`: emit 失败时记录触发的检查（`file:line`、命令序号、opcode），并把每进程前 3 个失败批次连同 emit 配置转储到 `/private/var/tmp/NativeAdrenoMetal.cache/`（`NMEMITF2`），附主机回放工具 `tools/nm-emit-replay` | `5713f7538e2f23cbab379f8a3a3c9abd022e22f9` | 待合并 | 构建：通过；单测：通过（`pm4_a740_test` 记录与清除失败点，`cargo test` 78/0）；实机：下游同改动通过，移植版未验证 | 单轮实机（定位 WindowServer `-12` 到 SYSMEM 帧缓冲读取描述符检查，促成 `#20`） |
 
 ### 暂缓提交上游的本地基础改动（待与 `#10` / `#11` 合入后再对齐重放）
 
