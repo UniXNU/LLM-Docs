@@ -2,9 +2,9 @@
 
 > **Language**: [简体中文](../../native-metal/TODO_TRACKER.md) | English
 
-- **Last Updated**: 2026-12-02
+- **Last Updated**: 2026-12-04
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
-- **Hardware Baseline**: Xiaomi Pad 6S Pro (`sheng`, 12 GiB, SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×2032 @ 120 Hz`), macOS 27.3 `26C5035r`
+- **Hardware Baseline**: Xiaomi Pad 6S Pro (`sheng`, 8 / 12 GiB, SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×2032 @ 120 Hz`), macOS 27.3 `26C5035r`
 - **Key Boot Args**: `gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0` (default `gpu_backend = "native"`); see [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) for the 120 Hz benchmark suite
 - **Upstream Code Baseline**: `UniXNU/NativeMetal` branch `feat/a740-bringup` (PRs `#1`–`#18` merged at `e27eb323b04fa9c914827677c4e6a0851dbb6392`, followed by rebased `nm01`–`nm04a` commits `9cc52aebfe88761726d0b4e37b3d7eb4735fc74b` and test-tool path cleanup `87877edc491c869bff5288178ee4d6609bce562b`; earlier PR development base `ed1ac63e`), pinned Mesa compiler revision `85fda3b36405bcaea8bffc64aa4f2651dc90770d`
 - **References**: [README.md](README.md) (3-tier 120 Hz acceptance bars), [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md) (`m2v` measured FPS/latency/memory baseline), [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) (`nm01`–`nm04a` hardware bringup and optimization report)
@@ -84,6 +84,17 @@
   - Visual confirmation: `Photos.app` album grid thumbnails (BC7 atlas + multi-PSO sprites) and full originals, Activity Monitor small icons, App Store images, Stage Manager, and glass layers all clean; 0 `Photos` driver errors, 0 GPU / `WindowServer` / `Photos` `.ips` crashes.
   - Hardware probes all green: multi-PSO FS prefetch switch probe (`single_b` / `same_pf_switch` / `via_nopf_switch` / `diff_pf_switch` / `cull_change_same_pso`) **5/5 `bad=0/4096`**; `bc_partial_region` (`120×90` / `90×120` / `121×61`) **3/3 `status=4`**; `bc_sample_quad` **5/5 `0/2280`**; `icon_render` **8/8** (`Music 7`, `Activity Monitor 16`, `Photos 32`, `Safari 13`); `VTPixelTransferSession` 1:1 (30 rounds) + scaled resampling **0 bad pixels**.
 
+### 2026-12-04: `sheng` 8 GiB NativeGPU TestTodo (R1–R16) Closure and OpenGL-over-Metal / Minecraft Optimization
+
+- Progress status: Completed local integration and full hardware verification (local unpushed; `UniXNU/NativeMetal` `feat/a740-bringup` `b264bf8ccf73ffe14d78b48840560445136d9624`, `UniXNU/UniXNU` `main` `816e8d19003b18ecbe725540bd62783030330f19`, `UniXNU/Adreno740` `main` `f85a890caf297b51ea38b83c46a9a0632219a6f1`, `UniXNU/UniXNU-sheng` `main` `d5dc6ea1fd1ad4371317ecbd437c55bccba58e7d`, `UniXNU/uefi-sheng` `sheng` `3dccc855218fff19cf23f80320f5d407f640d623`; detailed per-goal acceptance in [../reports/TestTodo.md](../reports/TestTodo.md)).
+- Key landed changes:
+  1. **Boot Physical Memory & System Memory Governance**: `hw.memsize` sustained at **`7,699.5 MiB` (`8,073,469,952 B`, `+326.1 MiB`)** across `29` outside ranges with 0 faults; combined with `air_cache.cpp` index + `pread()`, lazy `_airCompiler`, WS IOSurface LRU trimming, and bounded idle compressor, R14–R16 desktop and post-Minecraft steady Total Used Memory stays within **`2.935–3.385 GiB`** (`swap = 0/0`, final Wired `~1.14 GiB`, zero rebound).
+  2. **`v25` Precompiled Seed Pack & `195/195` On-Device ShaderCache Hard Gate**: `air-cache-v25.nmpack` packs `9,669` `.nmir3` entries (`48.16 MiB`, `0` crashes); on-device precompile cleared `195/195` (`0` crashes / `0` timeouts, Pass 2 `256/256` `100%` disk reuse); R14 / R16 verified `62,428 → 62,428` (`+0` new `.nmir3` disk writes) across reboots and `en-US → zh-Hans-CN` locale switch.
+  3. **Chrome Liquid-Glass & 120 Hz Desktop**: Final R16 `nm-desktop-r16` (Simplified Chinese `zh-Hans-CN` UI) measured `chrome_complex_scroll = 49.97 FPS` (span `50.28 FPS`, `1.48%` dup, `P50 = 16.767 ms`, `drops = 0`, `PASS` — `+14.1%` over `m2v` `43.80 FPS`) with `0` `exit(34)`; `Method 21` dropped to **`175 us/submit`** (`5,744` calls, `0` failures); `[gpu recovery]` `hangs=0, faults=0`; `[gpu preempt]` `2,138/2,138` (`100%`).
+  4. **OpenGL-over-Metal & Minecraft R11–R16 Hot-Path Optimization**: Enabled `IOAccelSurface` / `IOSurfaceSendRight` Drawable Broker and `AppleMetalOpenGLRenderer`, plus userspace unmodified Managed NoCopy dcache-clean skip (`96.3%` skip rate), range-scoped `didModifyRange:` `dc cvac`, 64B bindless slices, `HazardTracker` O(1) read-after-read, zero-copy borrowed PM4 TLS emit, and restored GMEM CSR TLS build (eliminating R15 early-boot single fence hang). Verified **`110–115 FPS`** 120 Hz pipeline ceiling (sky-pitch, `17,810` jobs with `0 > 16 ms`) and **`79.0–83.5 FPS`** (`1524×1016`) / **`50.0–51.0 FPS` (`54.5 FPS` peak, Native 3K, `2.65×`)** in dense forest (`renderDistance=8`); `0` hangs / `0` faults across boot + all 3 `1524×1016` runs (`48,647` jobs; Run 4 `3k-qos` `slot 173 t=348s` hit 1 late preempt switch timeout recovered cleanly `fence=51319`, `guilty=0, failed=0`; `16,220/16,221` preempts overall), and all screenshots visually verified clean.
+- Verification: Build: Pass (`arm64e` release, `CDHash=2fb481e522f2b3671ad80e63346309c82256c3d9`, zero `m2v`/`Turnip`/LLVM runtime deps); Unit: Pass (`cargo test --workspace` `103/103`, `pm4_a740_test` ASan/UBSan, `run_objc_tests.py` `-Werror` all pass); Hardware: Pass (Xiaomi Pad 6S Pro `sheng` / 8 GiB / macOS 27.3 `26C5035r`, multi-run R1–R16 RAM `fastboot boot` regression).
+- Evidence type: Build/unit + multi-run full hardware regression (see [../reports/TestTodo.md](../reports/TestTodo.md)).
+
 ---
 
 ## 2. `UniXNU/NativeMetal` PR Merge Summary (`feat/a740-bringup`)
@@ -162,15 +173,13 @@
 
 ### P1: Cold-Start Shader Compilation Latency and Kernel Submit/Sync Tax
 
-- [ ] **PERF-3 (Expand offline precompiled AIR seed corpus and cross-process shared cache)**
-  - Progress status: Pending
-  - Scope: First-time compilation of RenderBox (`path_exterior`, `filter_blur`, `primitive_image`, `filter_distance`), QuartzCore specialized shaders, and WebKit/ANGLE MSAA shaders currently takes ~1 s each on cold start. Expand the precompiled seed corpus and strengthen read-only system cache hits for sandboxed processes with `#11` / `#18`.
+- [x] **PERF-3 (Expand offline precompiled AIR seed corpus and cross-process shared cache)**
+  - Progress status: Completed (`air-cache-v25.nmpack` expanded to `9,669` `.nmir3` entries / `48.16 MiB` with `376 KiB` index + `pread()` avoiding per-process copies; `sheng` cleared the `195/195` on-device ShaderCache hard gate with `62,428` shared system entries and `+0` new `.nmir3` disk writes across reboots in R14 / R16, see [../reports/TestTodo.md](../reports/TestTodo.md) §3)
 - [ ] **PERF-4 (Break up the global shader compilation mutex)**
   - Progress status: Pending
   - Scope: Audit and narrow the global lock around `air-to-nir` / IR3 compilation so parallel pipeline creation does not serialize main threads or `WebKit.GPU`.
-- [ ] **PERF-5 (Adopt scoped-import submit ABI and shorten `-commit` lock hold)**
-  - Progress status: Pending
-  - Scope: Validate `#11`'s `NativeAdrenoAbiSubmitScoped` (160-entry scoped submit with 3104 B fallback) and `HashMap` lease dedup on Adreno 740; shorten the `-commit` critical section and cut redundant syscalls on completion.
+- [x] **PERF-5 (Adopt variable-length/scoped submit ABI and shorten `-commit` lock hold)**
+  - Progress status: Completed (`Method 21` variable-size submit manifest enabled across `Adreno740` + `NativeMetal@b264bf8`, combined with R14–R16 single-lock compute bundle commit, per-CB local sub-bump arenas, zero-copy borrowed PM4 TLS emit, and range-scoped `dc cvac`; R16 measured `175 us/submit` across `5,744` calls with `0` failures, see [../reports/TestTodo.md](../reports/TestTodo.md) §4–§5)
 - [ ] **PERF-6 (Cross-process `MTLSharedEvent` and timeout wait semantics)**
   - Progress status: Pending
   - Scope: Complete cross-process `IOSurfaceSharedEvent` support from `#11` and implement `encodeWaitForEvent:value:timeout:` timeout handling to avoid cross-process sync stalls in Safari/WebKit.

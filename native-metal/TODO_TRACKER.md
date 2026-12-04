@@ -2,9 +2,9 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-02
+- **更新时间**：2026-12-04
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
-- **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
+- **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
 - **上游代码基线**：`UniXNU/NativeMetal` 分支 `feat/a740-bringup`（PR `#1`–`#18` 合入点 `e27eb323b04fa9c914827677c4e6a0851dbb6392`，其后已推送 `nm01`–`nm04a` 变基提交 `9cc52aebfe88761726d0b4e37b3d7eb4735fc74b` 与测试工具路径清理 `87877edc491c869bff5288178ee4d6609bce562b`；早期 PR 开发基线 `ed1ac63e`），Mesa 编译器锁版本 `85fda3b36405bcaea8bffc64aa4f2651dc90770d`
 - **对标参考**：[README.md](README.md)（120 Hz 三档验收门槛）、[M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md)（`m2v` 实测帧率/延迟/内存基线）、[NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)（`nm01`–`nm04a` 实机优化报告）
@@ -84,6 +84,17 @@
   - 目视确认 `Photos.app` 相册网格缩略图（BC7 图集 + 多 PSO 精灵）与双击原图、活动监视器小图标、App Store 商品图、台前调度与玻璃层全部恢复正常；`Photos` 驱动统一日志 0 报错，0 GPU / `WindowServer` / `Photos` `.ips` 崩溃。
   - 实机探针全绿：多 PSO 预取切换探针（`single_b` / `same_pf_switch` / `via_nopf_switch` / `diff_pf_switch` / `cull_change_same_pso`）**5/5 `bad=0/4096`**；`bc_partial_region`（`120×90` / `90×120` / `121×61`）**3/3 `status=4`**；`bc_sample_quad` **5/5 `0/2280`**；`icon_render` **8/8**（`Music 7`、`Activity Monitor 16`、`Photos 32`、`Safari 13`）；`VTPixelTransferSession` 1:1（30 轮）与缩放重采样 **0 坏点**。
 
+### 2026-12-04：`sheng` 8 GiB NativeGPU TestTodo（R1–R16）全量收口与 OpenGL-over-Metal / Minecraft 优化闭环
+
+- 进度状态：已完成本地集成与全量实机验证（本地未推送；`UniXNU/NativeMetal` `feat/a740-bringup` `b264bf8ccf73ffe14d78b48840560445136d9624`、`UniXNU/UniXNU` `main` `816e8d19003b18ecbe725540bd62783030330f19`、`UniXNU/Adreno740` `main` `f85a890caf297b51ea38b83c46a9a0632219a6f1`、`UniXNU/UniXNU-sheng` `main` `d5dc6ea1fd1ad4371317ecbd437c55bccba58e7d`、`UniXNU/uefi-sheng` `sheng` `3dccc855218fff19cf23f80320f5d407f640d623`；详细分项验收见 [../reports/TestTodo.md](../reports/TestTodo.md)）。
+- 核心落地项：
+  1. **启动物理内存与系统内存治理**：`hw.memsize` 稳定推进至 **`7,699.5 MiB`（`8,073,469,952 B`、`+326.1 MiB`）**，`29` 段 outside 内存零 fault；结合 `air_cache.cpp` 索引 + `pread()`、惰性 `_airCompiler`、WS IOSurface LRU 裁剪与内核受限空闲压缩器，R14–R16 桌面与 Minecraft 后稳态总已用内存稳定在 **`2.935–3.385 GiB`**（`swap = 0/0`，Wired 末值 `~1.14 GiB` 不回弹）。
+  2. **`v25` 离线种子包与 `195/195` 实机 ShaderCache 硬门禁**：`air-cache-v25.nmpack` 打包 `9,669` 条 `.nmir3`（`48.16 MiB`、`0` 崩溃）；`sheng` 实机一次通过 `195/195`（`0` 崩溃 / `0` 超时、Pass 2 `256/256` `100%` 磁盘复用），R14 / R16 跨重启与英文切简体中文复用稳定 `62,428 → 62,428`（`+0` 新增 `.nmir3` 落盘）。
+  3. **Chrome 液态玻璃与桌面 120 Hz**：R16 `nm-desktop-r16`（简体中文 `zh-Hans-CN` 界面）实测 `chrome_complex_scroll = 49.97 FPS`（span `50.28 FPS`、`1.48%` 重复帧、`P50 = 16.767 ms`、`drops = 0`、`PASS`，较 `m2v` `43.80 FPS` 领先 `+14.1%`），`0` `exit(34)`；`Method 21` 降至 **`175 us/submit`**（`5,744` 次 `0` 失败）；`[gpu recovery]` `hangs=0, faults=0`，`[gpu preempt]` `2,138/2,138`（`100%`）。
+  4. **OpenGL-over-Metal 与 Minecraft R11–R16 热路径优化**：打通 `IOAccelSurface` / `IOSurfaceSendRight` Drawable Broker 与 `AppleMetalOpenGLRenderer`，并落地用户态未修改 Managed NoCopy dcache 清理跳过（`96.3%` 跳过率）、范围化 `didModifyRange:` `dc cvac`、64B bindless 切片、`HazardTracker` O(1) 读后读、零拷贝借用 PM4 TLS 发射及 GMEM CSR TLS 修复（根除 R15 早期启动单次 fence hang）。实测 120 Hz 管线天花板达 **`110–115 FPS`**（天际视角，`17,810` 作业 `0 > 16 ms`），稠密森林同视角 `renderDistance=8` 达 **`79.0–83.5 FPS`**（`1524×1016`）与 **`50.0–51.0 FPS`（峰值 `54.5 FPS`，原生 3K，`2.65×`）**；启动及全部 3 轮 `1524×1016`（`48,647` 作业）`0` hang / `0` fault（Run 4 `3k-qos` `slot 173 t=348s` 出现 1 次抢占切换超时无损恢复 `fence=51319`, `guilty=0, failed=0`，全程 `16,220/16,221` 抢占），全部截屏目视无异常。
+- 验证结果：构建：通过（`arm64e` release，`CDHash=2fb481e522f2b3671ad80e63346309c82256c3d9`，零 `m2v`/`Turnip`/LLVM 运行时依赖）；单测：通过（`cargo test --workspace` `103/103`、`pm4_a740_test` ASan/UBSan、`run_objc_tests.py` `-Werror` 全过）；实机：通过（Xiaomi Pad 6S Pro `sheng` / 8 GiB / macOS 27.3 `26C5035r`，R1–R16 多轮 RAM `fastboot boot` 实机回归）。
+- 证据类型：构建/单测 + 多轮完整实机回归（详见 [../reports/TestTodo.md](../reports/TestTodo.md)）。
+
 ---
 
 ## 2. `UniXNU/NativeMetal` PR 合并汇总（`feat/a740-bringup`）
@@ -162,15 +173,13 @@
 
 ### P1：着色器冷启动编译延迟与内核提交/同步税
 
-- [ ] **PERF-3（扩大离线预编译 AIR 种子库与跨进程共享缓存）**
-  - 进度状态：待处理
-  - 内容：当前冷启动时 RenderBox（`path_exterior`、`filter_blur`、`primitive_image`、`filter_distance`）、QuartzCore 特化着色器与 WebKit/ANGLE 常见 MSAA 着色器首次编译单条耗时约 1 s。扩展预编译种子语料覆盖高频桌面与浏览器着色器，并结合 `#11` / `#18` 完善沙盒进程只读系统缓存命中路径。
+- [x] **PERF-3（扩大离线预编译 AIR 种子库与跨进程共享缓存）**
+  - 进度状态：已完成（`v25` 离线单包 `air-cache-v25.nmpack` 已扩展至 `9,669` 条 `.nmir3` / `48.16 MiB`，配合 `air_cache.cpp` `376 KiB` 索引 + `pread()` 零进程复制；`sheng` 实机 `195/195` 预编译硬门禁通过并落盘 `62,428` 条系统共享缓存，R14 / R16 跨重启 `+0` 新增 `.nmir3` 落盘，见 [../reports/TestTodo.md](../reports/TestTodo.md) §3）
 - [ ] **PERF-4（拆解全局着色器编译锁）**
   - 进度状态：待处理
   - 内容：排查并细化 `air-to-nir` / IR3 编译路径的全局互斥锁，避免多管线并行创建时串行阻塞主线程或 `WebKit.GPU`。
-- [ ] **PERF-5（采用 Scoped Import 提交 ABI 与缩短 `commit` 持锁）**
-  - 进度状态：待处理
-  - 内容：在 Adreno 740 上对接并实测 `#11` 中的 `NativeAdrenoAbiSubmitScoped`（160 项作用域提交，自动回退 3104 B 旧 ABI）与 `HashMap` lease 去重；缩短 `-commit` 临界区，减少完成通知路径冗余系统调用。
+- [x] **PERF-5（采用可变长/作用域提交 ABI 与缩短 `commit` 持锁）**
+  - 进度状态：已完成（`Method 21` 可变长提交清单已在 `Adreno740` + `NativeMetal@b264bf8` 全面启用，配合 R14–R16 单锁计算批提交、每 CB 本地 Arena、零拷贝借用 PM4 TLS 发射与范围化 `dc cvac`，R16 实机 `Method 21` 达 `175 us/submit`、`5,744` 次 `0` 失败，见 [../reports/TestTodo.md](../reports/TestTodo.md) §4–§5）
 - [ ] **PERF-6（跨进程 `MTLSharedEvent` 与超时等待语义）**
   - 进度状态：待处理
   - 内容：合入 `#11` 的 `IOSurfaceSharedEvent` 跨进程句柄支撑，并补全 `encodeWaitForEvent:value:timeout:` 超时处理，消除跨进程同步退化与 Safari/WebKit GPU 等待卡顿。
