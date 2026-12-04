@@ -95,10 +95,14 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | `legacy-swap-time=0` | `1` (enabled) | Disable `kLegacySwapInfoTime` reporting |
 | `legacy-frame-info=0` | `1` (enabled) | Disable `FrameInfo` callback reporting |
 | `early-retire=0` | `1` (enabled) | Disable early-retire path |
+| `ca-triple-buffer=1` | Board default (`UniXNU-sheng/board.toml`) | Enable CoreAnimation `CAMetalLayer` triple-buffering to avoid 3-frame display-queue stalls at 120 Hz (see [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) and [../reports/TestTodo.md](../reports/TestTodo.md)) |
+| `ca-free-wakeup=1` | Board default (`UniXNU-sheng/board.toml`) | Wake CoreAnimation submit waiters promptly when a free buffer returns (see [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) and [../reports/TestTodo.md](../reports/TestTodo.md)) |
+| `edge-prime-cpu=N` | `-1` (disabled) | Pin Edge high-priority prime core (`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`; `sheng` SM8550-AB uses `edge-prime-cpu=7` for Cortex-X3, see [../reports/TestTodo.md](../reports/TestTodo.md)) |
+| `edge-pe-spill=1` | `0` (disabled) | Enable Edge P/E cluster spill scheduling (`UniXNU-sheng/patches/xnu-12377/zzzzzzzzzzz-sheng-edge-matrix.patch`, see [../reports/TestTodo.md](../reports/TestTodo.md)) |
 | `payload-disk-outside=0` | Enabled | Prevent `DarwinBoot` from relocating `DARWIN_INPUT_PAYLOAD_DISK` outside the low window |
 | `outside-bs=0` | Enabled `[Pending upstream]` | `[Pending upstream]` Prevent `DarwinBoot` from reclaiming outside `BsCode`/`BsData`/`Loader` ranges |
 | `outside-splash-tail=0` | Enabled `[Pending upstream]` | `[Pending upstream]` Prevent `DarwinBoot` from reclaiming splash tail memory past the active framebuffer guard |
-| `outside-unused-pil=1` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` Experimental toggle: allow `DarwinBoot` to reclaim unused non-macOS PIL ranges (preserving `/reserved-memory` and `/memreserve/`) |
+| `outside-unused-pil=1` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` Experimental toggle: allow `DarwinBoot` to reclaim unused non-macOS PIL ranges (preserving `/reserved-memory` and `/memreserve/`; hardware-verified on `sheng` R3–R16, see [../reports/TestTodo.md](../reports/TestTodo.md) §1) |
 | `ramblock-seed-prune=0` | Enabled `[Pending upstream]` | `[Pending upstream]` Prevent `RamBlock` from pruning shadowed Data seed pages after direct persistent overlay attach |
 | `wifi-dma-mib=N` | `96` (`48..128`) `[Pending upstream]` | `[Pending upstream]` Tune WCN7850 Wi-Fi DMA window size (upstream default `128`; `128` restores previous default) |
 | `diag-keep-staging=1` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` Keep ~`48–50 MiB` diagnostic export staging buffers after completion (released by default on success on the integration branch) |

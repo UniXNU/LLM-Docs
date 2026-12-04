@@ -95,10 +95,14 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 | `legacy-swap-time=0` | `1`（开启） | 关闭 `kLegacySwapInfoTime` 写入 |
 | `legacy-frame-info=0` | `1`（开启） | 关闭 `FrameInfo` 回调上报 |
 | `early-retire=0` | `1`（开启） | 关闭提前退休路径 |
+| `ca-triple-buffer=1` | 板级默认（`UniXNU-sheng/board.toml`） | 开启 CoreAnimation `CAMetalLayer` 三缓冲模式，避免 120 Hz 显示队列三帧卡死（参见 [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)） |
+| `ca-free-wakeup=1` | 板级默认（`UniXNU-sheng/board.toml`） | 在可用缓冲区释放时及时唤醒 CoreAnimation 提交等待方（参见 [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)） |
+| `edge-prime-cpu=N` | `-1`（关闭） | 绑定 Edge/高优先调度主核（`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`；SM8550-AB `sheng` 实测使用 `edge-prime-cpu=7` 对应 Cortex-X3，见 [../reports/TestTodo.md](../reports/TestTodo.md)） |
+| `edge-pe-spill=1` | `0`（关闭） | 开启 Edge P/E 集群溢出调度策略（`UniXNU-sheng/patches/xnu-12377/zzzzzzzzzzz-sheng-edge-matrix.patch`，见 [../reports/TestTodo.md](../reports/TestTodo.md)） |
 | `payload-disk-outside=0` | 开启 | 禁止 `DarwinBoot` 将 `DARWIN_INPUT_PAYLOAD_DISK` 移至低窗口之外 |
 | `outside-bs=0` | 开启 `[待合入]` | `[待合入]` 禁止 `DarwinBoot` 回收低窗口外 `BsCode`/`BsData`/`Loader` 区间 |
 | `outside-splash-tail=0` | 开启 `[待合入]` | `[待合入]` 禁止 `DarwinBoot` 回收活动帧缓冲保护区之后的 splash 尾部内存 |
-| `outside-unused-pil=1` | `0`（关闭）`[待合入]` | `[待合入]` 实验开关：允许 `DarwinBoot` 回收未使用的非 macOS PIL 区间（保留 `/reserved-memory` 与 `/memreserve/`） |
+| `outside-unused-pil=1` | `0`（关闭）`[待合入]` | `[待合入]` 实验开关：允许 `DarwinBoot` 回收未使用的非 macOS PIL 区间（保留 `/reserved-memory` 与 `/memreserve/`；已在 `sheng` R3–R16 实测验证，见 [../reports/TestTodo.md](../reports/TestTodo.md) §1） |
 | `ramblock-seed-prune=0` | 开启 `[待合入]` | `[待合入]` 禁止 `RamBlock` 在直连持久化叠加挂载后裁剪被遮蔽的 Data seed 页 |
 | `wifi-dma-mib=N` | `96`（`48..128`）`[待合入]` | `[待合入]` 调整 WCN7850 Wi-Fi DMA 窗口大小（上游默认 `128`；传 `128` 回退旧值） |
 | `diag-keep-staging=1` | `0`（关闭）`[待合入]` | `[待合入]` 诊断导出完成后保留约 `48–50 MiB` 暂存缓冲（集成分支默认成功后释放） |

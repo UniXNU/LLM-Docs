@@ -56,7 +56,7 @@
 
 **实机待验与阻塞**。全部实验开关保持默认关闭（opt-in）。普通 DEBUG 待验关于本机 Snapdragon 8 Gen 2 名称、活动监视器物理内存（目标 8 GB）与 Wired（目标约 1.4 GiB），以及游戏启动与渲染；bot-debug 待采窗口拖动、控制中心、网页滚动，以及台前调度切换、Chrome 同内容加载与 `tu-lazy-cache=1` 精确 A/B。多组桌面实机中偶发的 GPU 抢占超时恢复（`guilty=0`）仍待根因修复。
 
-- [ ] 启动内存回收：以实测 7.313 GiB 为基线，先核对 74.54 MiB 旧内核预留区，再核对 56.10 MiB DXE 堆，逐段记录新增页数和睡眠唤醒结果。[候选区间与验证方法](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)
+- [ ] 启动内存回收（`m2v` 路线基线）：以实测 7.313 GiB 为基线，先核对 74.54 MiB 旧内核预留区，再核对 56.10 MiB DXE 堆，逐段记录新增页数和睡眠唤醒结果。[候选区间与验证方法](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)（注：NativeGPU 路线已在 `sheng` 上推进至 `7,699.5 MiB` / `8,073,469,952 B`，详见 [../reports/TestTodo.md](../reports/TestTodo.md) §1）
 
 ## 上游 `m2v` 基线小项收口（NativeGPU 合入前）
 

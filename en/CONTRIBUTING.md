@@ -45,11 +45,14 @@ Maintain a single source of truth: active boot-args belong in `m2v/GPU_BOOT_ARGS
 | `m2v/GPU_DEVELOPMENT_GUIDE.md` | Reusable profiling, build/unit-test workflows, recurring review defects, multi-repo merge order, and troubleshooting tables |
 | `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md` | Point-in-time milestone summary and on-device verification snapshot; preserve as a historical snapshot rather than continually rewriting old snapshots |
 | `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` | Cross-repo source audit and boundary verification snapshot |
+| `m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md` | Dependencies, verification evidence, and release gates for the Uke Genshin Impact upstream review series |
 | `native-metal/README.md` | Native `Metal → Adreno 740` architecture, hardware baseline, phased roadmap, and prototype conclusions |
 | `native-metal/TODO_TRACKER.md` | Native driver progress, PR merge log, confirmed negative results, and follow-up optimization items |
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | Native Metal Bundle discovery, signing, SPI, kernel ABI, and compilation/linking contract |
 | `native-metal/M2V_REFERENCE_BASELINE.md` | Measured `m2v` metrics, memory/BO footprint, app compatibility, and 120 Hz system pitfall baseline for NativeGPU comparison |
 | `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | Point-in-time native driver bringup and hardware performance report snapshot |
+| `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU on-device testing, optimization checklist, and measured acceptance results |
+| `reports/2PRs_TodoList.md` | Per-group host check, hardware validation, and upstream merge checklist for the 28 locally integrated PRs |
 
 ## 4. Separate Progress Status from Verification Evidence
 

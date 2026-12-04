@@ -17,12 +17,12 @@
 
 - 进度状态：已合并（`UniXNU/NativeMetal#1`–`#18` 共 18 个 PR 已合入 `feat/a740-bringup` `e27eb323`，并已基于该合入点完成 `nm01`–`nm04a` 120 Hz 优化迭代并推送至 `87877edc`；另有少量 macOS 27 选择器与 CoreImage SPI 增量改动待按需对齐）
 - 验证结果：构建：通过（macOS 27.3 `arm64e` release 驱动包，`air_cache_entries = 296`，零 `m2v`/`Turnip` 运行时依赖）；单测：通过（各 PR 对应 Rust `metal-plan` / `pm4_a740_test` ASan+UBSan / 实 Mesa `test_air_v6_unit` ASan+UBSan / ObjC++ 语法检查全过）；实机：通过（`sheng` 单轮实机验证）
-- 证据类型：单轮实机（功能/视觉核验 + 裸 Metal / CoreAnimation / CoreImage 硬件微测）；120 Hz 显示端量化帧率（`GopFramebuffer` `CTL_FLUSH` FPS / P50 / P95 / P99 / Wired 占用）**未记录**，列为 Phase 5 首要 TODO
+- 证据类型：单轮实机（功能/视觉核验 + 裸 Metal / CoreAnimation / CoreImage 硬件微测）；早期单轮未记录 120 Hz 显示端量化指标，后续已在 `PERF-2` 与 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) 中补齐。
 - 结果：
   - 桌面全链路渲染正常：菜单栏透明、Dock 玻璃底板与全部图标、窗口圆角与阴影、音量 HUD、控制中心图标、Music 界面、Safari 网页与中文地址栏均无斜线、无空白方块、无缺失矢量。
   - 硬件微测通过：`MTLVertexFormatFloat2 -> float4` 中心像素读回 `(0.062500, -0.062500, 0.000000, 1.000000)`（匹配 Apple Silicon）；原生 `512×512` `CAShapeLayer`（默认及 `CA_DISABLE_GENERIC_SHADERS=1`）`inside_blue = 30172/30171`、`outside_nonwhite = 0`；`get_num_samples()` 在 `1× / 2× / 4×` 读回 `1.000 / 2.000 / 4.000`；`8 bpp` 私有纹理采样 `8/8` 格式通过；`CoreImage` 滤镜 `7/7` 非零；`32` 个自重叠帧缓冲读取三角形全部累加为 `32/255`；`300×150` 未对齐线性目标 `4× MSAA` 清除返回 `status 4`。
   - 系统健康：`WindowServer` `runs = 1`，驱动 `runtime-stderr.log` 0 报错，Safari/WebKit 统一日志 `ANGLE: ERR` **0 条**，`MTLFunctionStitching` / `Metal library creation failed` **0 条**，无新增 `.ips` 崩溃。
-- 下一步：推进 `UniXNU/NativeMetal` 待合并 PR 合入与基线对齐，随后进入 Phase 5（120 Hz 量化基线采集与系统性性能优化）。
+- 下一步：其余 Phase 5 / Phase 6 优化与长稳项见 §4。
 
 ### 2026-12-01：桌面回归修复与下游进度逐项上游化（`#20` 起）
 
@@ -107,8 +107,8 @@
 
 - 进度状态：已完成本地集成与全量实机验证（本地未推送；`UniXNU/NativeMetal` `feat/a740-bringup` `b264bf8ccf73ffe14d78b48840560445136d9624`、`UniXNU/UniXNU` `main` `816e8d19003b18ecbe725540bd62783030330f19`、`UniXNU/Adreno740` `main` `f85a890caf297b51ea38b83c46a9a0632219a6f1`、`UniXNU/UniXNU-sheng` `main` `d5dc6ea1fd1ad4371317ecbd437c55bccba58e7d`、`UniXNU/uefi-sheng` `sheng` `3dccc855218fff19cf23f80320f5d407f640d623`；详细分项验收见 [../reports/TestTodo.md](../reports/TestTodo.md)）。
 - 核心落地项：
-  1. **启动物理内存与系统内存治理**：`hw.memsize` 稳定推进至 **`7,699.5 MiB`（`8,073,469,952 B`、`+326.1 MiB`）**，`29` 段 outside 内存零 fault；结合 `air_cache.cpp` 索引 + `pread()`、惰性 `_airCompiler`、WS IOSurface LRU 裁剪与内核受限空闲压缩器，R14–R16 桌面与 Minecraft 后稳态总已用内存稳定在 **`2.935–3.385 GiB`**（`swap = 0/0`，Wired 末值 `~1.14 GiB` 不回弹）。
-  2. **`v25` 离线种子包与 `195/195` 实机 ShaderCache 硬门禁**：`air-cache-v25.nmpack` 打包 `9,669` 条 `.nmir3`（`48.16 MiB`、`0` 崩溃）；`sheng` 实机一次通过 `195/195`（`0` 崩溃 / `0` 超时、Pass 2 `256/256` `100%` 磁盘复用），R14 / R16 跨重启与英文切简体中文复用稳定 `62,428 → 62,428`（`+0` 新增 `.nmir3` 落盘）。
+  1. **启动物理内存与系统内存治理**：`hw.memsize` 稳定推进至 **`7,699.5 MiB`（`8,073,469,952 B`，较 NativeGPU R1c `+326.0 MiB`、较前置 `m2v` `+210.7 MiB`）**，`29` 段 outside 内存零 fault；结合 `air_cache.cpp` 索引 + `pread()`、惰性 `_airCompiler`、WS IOSurface LRU 裁剪与内核受限空闲压缩器，R14–R16 桌面与 Minecraft 后稳态总已用内存稳定在 **`2.941–3.385 GiB`**（`swap = 0/0`，末槽 Wired **`~1.11–1.12 GiB` / `1,141–1,149 MiB`** 不回弹）。
+  2. **`v25` 离线种子包与 `195/195` 实机 ShaderCache 硬门禁**：`air-cache-v25.nmpack` 打包 `9,669` 条 `.nmir3`（`48.16 MiB`、`0` 崩溃）；`sheng` 实机一次通过 `195/195`（`0` 崩溃 / `0` 超时、Pass 2 `NATIVE_METAL_AIR_CACHE_ONLY=1` `256/256` `100%` 磁盘复用），R14 / R16 跨重启与英文切简体中文验证 `62,428 → 62,428`（`.nmir3` 文件数净增 `0`）。
   3. **Chrome 液态玻璃与桌面 120 Hz**：R16 `nm-desktop-r16`（简体中文 `zh-Hans-CN` 界面）实测 `chrome_complex_scroll = 49.97 FPS`（span `50.28 FPS`、`1.48%` 重复帧、`P50 = 16.767 ms`、`drops = 0`、`PASS`，较 `m2v` `43.80 FPS` 领先 `+14.1%`），`0` `exit(34)`；`Method 21` 降至 **`175 us/submit`**（`5,744` 次 `0` 失败）；`[gpu recovery]` `hangs=0, faults=0`，`[gpu preempt]` `2,138/2,138`（`100%`）。
   4. **OpenGL-over-Metal 与 Minecraft R11–R16 热路径优化**：打通 `IOAccelSurface` / `IOSurfaceSendRight` Drawable Broker 与 `AppleMetalOpenGLRenderer`，并落地用户态未修改 Managed NoCopy dcache 清理跳过（`96.3%` 跳过率）、范围化 `didModifyRange:` `dc cvac`、64B bindless 切片、`HazardTracker` O(1) 读后读、零拷贝借用 PM4 TLS 发射及 GMEM CSR TLS 修复（根除 R15 早期启动单次 fence hang）。实测 120 Hz 管线天花板达 **`110–115 FPS`**（天际视角，`17,810` 作业 `0 > 16 ms`），稠密森林同视角 `renderDistance=8` 达 **`79.0–83.5 FPS`**（`1524×1016`）与 **`50.0–51.0 FPS`（峰值 `54.5 FPS`，原生 3K，`2.65×`）**；启动及全部 3 轮 `1524×1016`（`48,647` 作业）`0` hang / `0` fault（Run 4 `3k-qos` `slot 173 t=348s` 出现 1 次抢占切换超时无损恢复 `fence=51319`, `guilty=0, failed=0`，全程 `16,220/16,221` 抢占），全部截屏目视无异常。
 - 验证结果：构建：通过（`arm64e` release，`CDHash=2fb481e522f2b3671ad80e63346309c82256c3d9`，零 `m2v`/`Turnip`/LLVM 运行时依赖）；单测：通过（`cargo test --workspace` `103/103`、`pm4_a740_test` ASan/UBSan、`run_objc_tests.py` `-Werror` 全过）；实机：通过（Xiaomi Pad 6S Pro `sheng` / 8 GiB / macOS 27.3 `26C5035r`，R1–R16 多轮 RAM `fastboot boot` 实机回归）。
@@ -149,9 +149,9 @@
 
 > 注：此前逐项拆分的 `UniXNU/NativeMetal#20`–`#29` 与 `#31`–`#60`（共 40 个 PR）已于 2026-12-02 统一关闭，由上述 `#61`–`#63` 完整替代并附带四项新增实机根因修复。
 
-### 暂缓提交上游的本地基础改动（待与 `#10` / `#11` 合入后再对齐重放）
+### 历史本地增量差异说明（已对齐 `#10` / `#11` 合入基线 `e27eb323`）
 
-- **macOS 27 选择器补全 + 桌面像素格式扩展 + hangcheck 保持活 VM + CoreImage SPI 拼接门控**：其中可恢复 hangcheck 保持 SMMU VA 代次、扩展桌面像素格式、CoreImage DAG 拼接与 `os_unfair_lock` 锁替换在 `#10` / `#11` 中已有大面积交叉实现。待 `#10` / `#11` 结论明确后再做增量 diff 补提，避免制造大面积合并冲突。
+- **macOS 27 选择器补全 + 桌面像素格式扩展 + hangcheck 保持活 VM + CoreImage SPI 拼接门控**：可恢复 hangcheck 保持 SMMU VA 代次、扩展桌面像素格式、CoreImage DAG 拼接与 `os_unfair_lock` 锁替换主体已随 `#10` / `#11`（`e27eb323`）与 `#61`–`#63` 落地；若有新增 macOS 27 增量选择器或 SPI 需求再按需提交最小增量 diff。
 
 ---
 
@@ -198,15 +198,15 @@
 ### P1：着色器冷启动编译延迟与内核提交/同步税
 
 - [x] **PERF-3（扩大离线预编译 AIR 种子库与跨进程共享缓存）**
-  - 进度状态：已完成（`v25` 离线单包 `air-cache-v25.nmpack` 已扩展至 `9,669` 条 `.nmir3` / `48.16 MiB`，配合 `air_cache.cpp` `376 KiB` 索引 + `pread()` 零进程复制；`sheng` 实机 `195/195` 预编译硬门禁通过并落盘 `62,428` 条系统共享缓存，R14 / R16 跨重启 `+0` 新增 `.nmir3` 落盘，见 [../reports/TestTodo.md](../reports/TestTodo.md) §3）
+  - 进度状态：已完成（`v25` 离线单包 `air-cache-v25.nmpack` 已扩展至 `9,669` 条 `.nmir3` / `48.16 MiB`，配合 `air_cache.cpp` `376 KiB` 索引 + `pread()` 零进程复制；`sheng` 实机 `195/195` 预编译硬门禁通过并落盘 `62,428` 条系统共享缓存，R14 / R16 跨重启 `.nmir3` 文件数净增 `0`，见 [../reports/TestTodo.md](../reports/TestTodo.md) §3）
 - [ ] **PERF-4（拆解全局着色器编译锁）**
   - 进度状态：待处理
   - 内容：排查并细化 `air-to-nir` / IR3 编译路径的全局互斥锁，避免多管线并行创建时串行阻塞主线程或 `WebKit.GPU`。
 - [x] **PERF-5（采用可变长/作用域提交 ABI 与缩短 `commit` 持锁）**
   - 进度状态：已完成（`Method 21` 可变长提交清单已在本地 `Adreno740@3134f44..f85a890c` + `NativeMetal@b264bf8` 全面启用，注：[UniXNU/Adreno740#33](https://github.com/UniXNU/Adreno740/pull/33) 上游仍为待合并；配合 R14–R16 单锁计算批提交、每 CB 本地 Arena、零拷贝借用 PM4 TLS 发射与范围化 `dc cvac`，R16 实机 `Method 21` 达 `175 us/submit`、`5,744` 次 `0` 失败，见 [../reports/TestTodo.md](../reports/TestTodo.md) §4–§5）
-- [ ] **PERF-6（跨进程 `MTLSharedEvent` 与超时等待语义）**
+- [ ] **PERF-6（跨进程 `MTLSharedEvent` 与超时等待语义验证）**
   - 进度状态：待处理
-  - 内容：合入 `#11` 的 `IOSurfaceSharedEvent` 跨进程句柄支撑，并补全 `encodeWaitForEvent:value:timeout:` 超时处理，消除跨进程同步退化与 Safari/WebKit GPU 等待卡顿。
+  - 内容：在 `#11` 已合入基线（`e27eb323`）之上补齐并实机验证 `IOSurfaceSharedEvent` 跨进程句柄闭环与 `encodeWaitForEvent:value:timeout:` 超时处理，消除跨进程同步退化与 Safari/WebKit GPU 等待卡顿。
 
 ### P2：GPU 端 GMEM / UBWC / Pass Fusion / FP16 与内存长稳
 
@@ -222,9 +222,9 @@
 - [ ] **PERF-10（Milestone 0B：排查 Adreno 740 FP16 吞吐未翻倍）**
   - 进度状态：待处理
   - 内容：定位硬件基线中 `alu_fp16_fma`（`746 GFLOPS`）未相对 `alu_fp32_fma`（`743 GFLOPS`）翻倍的根因（核查 `air-to-nir` fp16 类型保留、IR3 半精度打包与 OPP 频点）。
-- [ ] **PERF-11（`constant` 缓冲余数绑定、16 槽顶点输入与协议补齐）**
+- [ ] **PERF-11（`constant` 缓冲余数绑定、ANGLE 16 槽顶点输入验证与协议补齐）**
   - 进度状态：待处理
-  - 内容：以余数绑定替代未对齐 `constant` 缓冲暂存（解除 256 KiB 截断与额外拷贝 BO）；合入 `#11` 的 16 槽顶点输入（满足 ANGLE 需求）；评估并补齐遮挡查询与三次插值过滤。
-- [ ] **PERF-12（内存压力治理与 Phase 6 长稳验收）**
-  - 进度状态：待处理
-  - 内容：完善 BO 池、Staging 与 IOSurface 导入 LRU 在内存压力下的主动裁剪；在 `sheng` 上完成 Phase 6 验收（空闲 10 min `wired ≤ +128 MiB`、100 次应用开关 `≤ +256 MiB`、2 小时混压、100 次 GPU reset 注入恢复、WebGL/WebGPU 与 H.264/HEVC/P010 视频播放）。
+  - 内容：以余数绑定替代未对齐 `constant` 缓冲暂存（解除 256 KiB 截断与额外拷贝 BO）；验证 `#11` 已合入的 16 槽顶点输入在 ANGLE 下的实机表现；评估并补齐遮挡查询与三次插值过滤。
+- [ ] **PERF-12（残留池裁剪与 Phase 6 长稳验收）**
+  - 进度状态：进行中（R2–R11 已落地进程内存压力裁剪、WS IOSurface LRU 调优与 3.39 GiB 内桌面稳态，见 [../reports/TestTodo.md](../reports/TestTodo.md) §2）
+  - 内容：完善残留瞬态/Staging 池裁剪，并在 `sheng` 上完成 Phase 6 长稳验收（空闲 10 min `wired ≤ +128 MiB`、100 次应用开关 `≤ +256 MiB`、2 小时混压、100 次 GPU reset 注入恢复、休眠/唤醒、WebGL/WebGPU 与 H.264/HEVC/P010 视频播放）。

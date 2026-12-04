@@ -97,7 +97,9 @@
 | C 档 | 重型 3D / WebGPU | 60 Hz 稳 `60 FPS`，120 Hz 如实报告可持续帧率与瓶颈 |
 | 内存与稳定性 | 2 小时混压、100 次应用开关与 GPU reset | 空闲 10 min `wired ≤ +128 MiB`；100 次开关 `≤ +256 MiB`；2 小时后可回收池回基线 `±10%`；reset 后旧 `in-flight` 归零 |
 
-## 5. `bot-debug` 实机点亮与 `nm01–nm04a` 阶段进度
+## 5. `bot-debug` 实机点亮与 `nm01–nm04a` 阶段进度（2026-11-30 快照）
+
+> 当前最新进度（含 `NativeMetal#61`–`#64`、`Adreno740#33`–`#34` 及 2026-12-04 `sheng` 8 GiB R1–R16 实机验收）见 [TODO_TRACKER.md](TODO_TRACKER.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)。
 
 - 进度状态：已完成 `nm01–nm04a` 四轮实机迭代，PR `#1`–`#18` 合入（`e27eb32`）及变基后的 `nm01–nm04a`（`9cc52ae`）与测试工具路径清理（`87877ed`）均已推送至 `UniXNU/NativeMetal` `feat/a740-bringup`（`nm04b` VSC 分箱预留为下一阶段）
 - 验证结果：构建：通过；单测：通过（Schema / C++ ASan+UBSan / Mesa `cffdump` E2E / Rust 82/82 / macOS ObjC++ ASan+UBSan）；实机：通过（基于 `846c4ae0` 完成 360 s 自动化 `Obs5Bench` / `P1DISP01` / 3K CDC 视觉核验；Chrome/Safari/Flutter/Krita/System Settings 图标手工交互复验待执行）

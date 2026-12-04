@@ -17,12 +17,12 @@
 
 - Progress status: Merged (all 18 PRs `UniXNU/NativeMetal#1`–`#18` are merged into `feat/a740-bringup` at `e27eb323`, followed by `nm01`–`nm04a` 120 Hz optimization iterations pushed at `87877edc`; a few incremental macOS 27 selector and CoreImage SPI adjustments remain to be aligned as needed)
 - Verification results: Build: Passed (macOS 27.3 `arm64e` release driver bundle, `air_cache_entries = 296`, zero `m2v`/`Turnip` runtime dependencies); Unit tests: Passed (per-PR Rust `metal-plan` / `pm4_a740_test` ASan+UBSan / real Mesa `test_air_v6_unit` ASan+UBSan / ObjC++ syntax checks); Hardware: Passed (single-run `sheng` verification)
-- Evidence type: Single-run hardware (functional/visual verification + bare Metal / CoreAnimation / CoreImage microtests); see [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) for subsequent 360 s 120 Hz display-side `GopFramebuffer` `CTL_FLUSH` FPS / P50 / P95 / P99 / Wired measurements
+- Evidence type: Single-run hardware (functional/visual verification + bare Metal / CoreAnimation / CoreImage microtests); the initial single-run did not capture 120 Hz display metrics, which were subsequently completed in `PERF-2` and [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md).
 - Results:
   - End-to-end desktop rendering clean: translucent menu bar, Dock frosted glass and icons, rounded window corners and shadows, volume HUD, Control Center icons, Music UI, and Safari web pages + CJK address bar show no diagonal artifacts, blank squares, or missing vector glyphs.
   - Hardware microtests passed: `MTLVertexFormatFloat2 -> float4` center pixel readback `(0.062500, -0.062500, 0.000000, 1.000000)` (matching Apple Silicon); native `512×512` `CAShapeLayer` (default and `CA_DISABLE_GENERIC_SHADERS=1`) `inside_blue = 30172/30171`, `outside_nonwhite = 0`; `get_num_samples()` readback `1.000 / 2.000 / 4.000` at `1× / 2× / 4×`; `8 bpp` private texture sampling `8/8` formats passed; `CoreImage` filters `7/7` non-zero; `32` self-overlapping framebuffer-fetch triangles summed to `32/255`; unaligned `300×150` linear `4× MSAA` clear returned `status 4`.
   - System health: `WindowServer` `runs = 1`, driver `runtime-stderr.log` 0 errors, Safari/WebKit unified log `ANGLE: ERR` **0**, `MTLFunctionStitching` / `Metal library creation failed` **0**, zero new `.ips` crashes.
-- Next steps: Advance remaining Phase 5/6 items (`nm04b` `OPT-NM2` VSC binning, `PERF-3`–`PERF-12`, and manual real-app verification).
+- Next steps: Remaining Phase 5 / Phase 6 optimization and long-soak items are tracked in §4.
 
 ### 2026-12-01: Desktop Regression Fixes and Upstreaming Downstream Work Item by Item (from `#20`)
 
@@ -107,8 +107,8 @@
 
 - Progress status: Completed local integration and full hardware verification (local unpushed; `UniXNU/NativeMetal` `feat/a740-bringup` `b264bf8ccf73ffe14d78b48840560445136d9624`, `UniXNU/UniXNU` `main` `816e8d19003b18ecbe725540bd62783030330f19`, `UniXNU/Adreno740` `main` `f85a890caf297b51ea38b83c46a9a0632219a6f1`, `UniXNU/UniXNU-sheng` `main` `d5dc6ea1fd1ad4371317ecbd437c55bccba58e7d`, `UniXNU/uefi-sheng` `sheng` `3dccc855218fff19cf23f80320f5d407f640d623`; detailed per-goal acceptance in [../reports/TestTodo.md](../reports/TestTodo.md)).
 - Key landed changes:
-  1. **Boot Physical Memory & System Memory Governance**: `hw.memsize` sustained at **`7,699.5 MiB` (`8,073,469,952 B`, `+326.1 MiB`)** across `29` outside ranges with 0 faults; combined with `air_cache.cpp` index + `pread()`, lazy `_airCompiler`, WS IOSurface LRU trimming, and bounded idle compressor, R14–R16 desktop and post-Minecraft steady Total Used Memory stays within **`2.935–3.385 GiB`** (`swap = 0/0`, final Wired `~1.14 GiB`, zero rebound).
-  2. **`v25` Precompiled Seed Pack & `195/195` On-Device ShaderCache Hard Gate**: `air-cache-v25.nmpack` packs `9,669` `.nmir3` entries (`48.16 MiB`, `0` crashes); on-device precompile cleared `195/195` (`0` crashes / `0` timeouts, Pass 2 `256/256` `100%` disk reuse); R14 / R16 verified `62,428 → 62,428` (`+0` new `.nmir3` disk writes) across reboots and `en-US → zh-Hans-CN` locale switch.
+  1. **Boot Physical Memory & System Memory Governance**: `hw.memsize` sustained at **`7,699.5 MiB` (`8,073,469,952 B`, `+326.0 MiB` vs. NativeGPU R1c and `+210.7 MiB` vs. pre-mission `m2v`)** across `29` outside ranges with 0 faults; combined with `air_cache.cpp` index + `pread()`, lazy `_airCompiler`, WS IOSurface LRU trimming, and bounded idle compressor, R14–R16 desktop and post-Minecraft steady Total Used Memory stays within **`2.941–3.385 GiB`** (`swap = 0/0`, final Wired **`~1.11–1.12 GiB` / `1,141–1,149 MiB`**, zero rebound).
+  2. **`v25` Precompiled Seed Pack & `195/195` On-Device ShaderCache Hard Gate**: `air-cache-v25.nmpack` packs `9,669` `.nmir3` entries (`48.16 MiB`, `0` crashes); on-device precompile cleared `195/195` (`0` crashes / `0` timeouts, cache-only Pass 2 `NATIVE_METAL_AIR_CACHE_ONLY=1` `256/256` `100%` disk reuse); R14 / R16 verified `62,428 → 62,428` (`0` net `.nmir3` file-count growth) across reboots and `en-US → zh-Hans-CN` locale switch.
   3. **Chrome Liquid-Glass & 120 Hz Desktop**: Final R16 `nm-desktop-r16` (Simplified Chinese `zh-Hans-CN` UI) measured `chrome_complex_scroll = 49.97 FPS` (span `50.28 FPS`, `1.48%` dup, `P50 = 16.767 ms`, `drops = 0`, `PASS` — `+14.1%` over `m2v` `43.80 FPS`) with `0` `exit(34)`; `Method 21` dropped to **`175 us/submit`** (`5,744` calls, `0` failures); `[gpu recovery]` `hangs=0, faults=0`; `[gpu preempt]` `2,138/2,138` (`100%`).
   4. **OpenGL-over-Metal & Minecraft R11–R16 Hot-Path Optimization**: Enabled `IOAccelSurface` / `IOSurfaceSendRight` Drawable Broker and `AppleMetalOpenGLRenderer`, plus userspace unmodified Managed NoCopy dcache-clean skip (`96.3%` skip rate), range-scoped `didModifyRange:` `dc cvac`, 64B bindless slices, `HazardTracker` O(1) read-after-read, zero-copy borrowed PM4 TLS emit, and restored GMEM CSR TLS build (eliminating R15 early-boot single fence hang). Verified **`110–115 FPS`** 120 Hz pipeline ceiling (sky-pitch, `17,810` jobs with `0 > 16 ms`) and **`79.0–83.5 FPS`** (`1524×1016`) / **`50.0–51.0 FPS` (`54.5 FPS` peak, Native 3K, `2.65×`)** in dense forest (`renderDistance=8`); `0` hangs / `0` faults across boot + all 3 `1524×1016` runs (`48,647` jobs; Run 4 `3k-qos` `slot 173 t=348s` hit 1 late preempt switch timeout recovered cleanly `fence=51319`, `guilty=0, failed=0`; `16,220/16,221` preempts overall), and all screenshots visually verified clean.
 - Verification: Build: Pass (`arm64e` release, `CDHash=2fb481e522f2b3671ad80e63346309c82256c3d9`, zero `m2v`/`Turnip`/LLVM runtime deps); Unit: Pass (`cargo test --workspace` `103/103`, `pm4_a740_test` ASan/UBSan, `run_objc_tests.py` `-Werror` all pass); Hardware: Pass (Xiaomi Pad 6S Pro `sheng` / 8 GiB / macOS 27.3 `26C5035r`, multi-run R1–R16 RAM `fastboot boot` regression).
@@ -149,9 +149,9 @@
 
 > Note: The 40 individual PRs `UniXNU/NativeMetal#20`–`#29` and `#31`–`#60` were closed on 2026-12-02 and consolidated into `#61`–`#63` together with the four newly diagnosed hardware fixes.
 
-### Deferred Local Base Changes (To Be Diff-Aligned After `#10` / `#11` Merge)
+### Historical Local Base Deltas (Reconciled with Merged `#10` / `#11` Base `e27eb323`)
 
-- **macOS 27 selector coverage + extended desktop pixel formats + live-VM hangcheck + CoreImage SPI stitching gate**: Substantial overlap exists with `#10` / `#11` (recoverable hangcheck preserving SMMU VA generation, extended desktop pixel formats, CoreImage DAG stitching, and `os_unfair_lock` replacement); any remaining delta will be submitted cleanly against the merged baseline.
+- **macOS 27 selector coverage + extended desktop pixel formats + live-VM hangcheck + CoreImage SPI stitching gate**: Recoverable hangcheck preserving SMMU VA generation, extended desktop pixel formats, CoreImage DAG stitching, and `os_unfair_lock` replacement landed across `#10` / `#11` (`e27eb323`) and `#61`–`#63`; any newly needed macOS 27 selector or SPI delta can be submitted as a minimal follow-up diff.
 
 ---
 
@@ -198,15 +198,15 @@
 ### P1: Cold-Start Shader Compilation Latency and Kernel Submit/Sync Tax
 
 - [x] **PERF-3 (Expand offline precompiled AIR seed corpus and cross-process shared cache)**
-  - Progress status: Completed (`air-cache-v25.nmpack` expanded to `9,669` `.nmir3` entries / `48.16 MiB` with `376 KiB` index + `pread()` avoiding per-process copies; `sheng` cleared the `195/195` on-device ShaderCache hard gate with `62,428` shared system entries and `+0` new `.nmir3` disk writes across reboots in R14 / R16, see [../reports/TestTodo.md](../reports/TestTodo.md) §3)
+  - Progress status: Completed (`air-cache-v25.nmpack` expanded to `9,669` `.nmir3` entries / `48.16 MiB` with `376 KiB` index + `pread()` avoiding per-process copies; `sheng` cleared the `195/195` on-device ShaderCache hard gate with `62,428` shared system entries and `0` net `.nmir3` file-count growth across reboots in R14 / R16, see [../reports/TestTodo.md](../reports/TestTodo.md) §3)
 - [ ] **PERF-4 (Break up the global shader compilation mutex)**
   - Progress status: Pending
   - Scope: Audit and narrow the global lock around `air-to-nir` / IR3 compilation so parallel pipeline creation does not serialize main threads or `WebKit.GPU`.
 - [x] **PERF-5 (Adopt variable-length/scoped submit ABI and shorten `-commit` lock hold)**
   - Progress status: Completed (`Method 21` variable-size submit manifest enabled across local `Adreno740@3134f44..f85a890c` + `NativeMetal@b264bf8` — note [UniXNU/Adreno740#33](https://github.com/UniXNU/Adreno740/pull/33) remains upstream open; combined with R14–R16 single-lock compute bundle commit, per-CB local sub-bump arenas, zero-copy borrowed PM4 TLS emit, and range-scoped `dc cvac`, R16 measured `175 us/submit` across `5,744` calls with `0` failures, see [../reports/TestTodo.md](../reports/TestTodo.md) §4–§5)
-- [ ] **PERF-6 (Cross-process `MTLSharedEvent` and timeout wait semantics)**
+- [ ] **PERF-6 (Cross-process `MTLSharedEvent` and timeout wait semantics verification)**
   - Progress status: Pending
-  - Scope: Complete cross-process `IOSurfaceSharedEvent` support from `#11` and implement `encodeWaitForEvent:value:timeout:` timeout handling to avoid cross-process sync stalls in Safari/WebKit.
+  - Scope: Build on the merged `#11` baseline (`e27eb323`) to verify cross-process `IOSurfaceSharedEvent` handle closure and implement `encodeWaitForEvent:value:timeout:` timeout handling to avoid cross-process sync stalls in Safari/WebKit.
 
 ### P2: GPU GMEM / UBWC / Pass Fusion / FP16 and Long-Soak Memory Stability
 
@@ -222,9 +222,9 @@
 - [ ] **PERF-10 (Milestone 0B: Investigate why Adreno 740 FP16 throughput did not double)**
   - Progress status: Pending
   - Scope: Root-cause why `alu_fp16_fma` (`746 GFLOPS`) matched `alu_fp32_fma` (`743 GFLOPS`) instead of doubling (check `air-to-nir` fp16 preservation, IR3 half-precision packing, and OPP clocks).
-- [ ] **PERF-11 (`constant` buffer remainder-offset binding, 16-slot vertex input, and protocol completion)**
+- [ ] **PERF-11 (`constant` buffer remainder-offset binding, ANGLE 16-slot vertex input verification, and protocol completion)**
   - Progress status: Pending
-  - Scope: Replace unaligned `constant` staging with remainder-offset binding (removing the 256 KiB cap and copy BO); validate `#11`'s 16-slot vertex input for ANGLE; evaluate occlusion queries and bicubic filtering.
-- [ ] **PERF-12 (Memory pressure governance and Phase 6 long-soak acceptance)**
-  - Progress status: Pending
-  - Scope: Trim BO pools, staging arenas, and IOSurface import LRUs proactively under memory pressure; complete Phase 6 acceptance on `sheng` (10 min idle `wired ≤ +128 MiB`, 100 app launch/close cycles `≤ +256 MiB`, 2 h mixed soak, 100 injected GPU resets, WebGL/WebGPU, and H.264/HEVC/P010 playback).
+  - Scope: Replace unaligned `constant` staging with remainder-offset binding (removing the 256 KiB cap and copy BO); validate `#11`'s merged 16-slot vertex input under ANGLE; evaluate occlusion queries and bicubic filtering.
+- [ ] **PERF-12 (Residual pool trimming and Phase 6 long-soak acceptance)**
+  - Progress status: In Progress (R2–R11 proc-limit memory pressure purge, WS IOSurface LRU tuning, and `<= 3.39 GiB` steady desktop memory landed, see [../reports/TestTodo.md](../reports/TestTodo.md) §2)
+  - Scope: Trim remaining transient/staging pools under pressure and complete Phase 6 long-soak acceptance on `sheng` (10 min idle `wired ≤ +128 MiB`, 100 app launch/close cycles `≤ +256 MiB`, 2 h mixed soak, 100 injected GPU resets, sleep/wake cycles, WebGL/WebGPU, and H.264/HEVC/P010 playback).

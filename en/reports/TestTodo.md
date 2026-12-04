@@ -14,7 +14,7 @@
 - **Testing Boundaries**:
   - Hardware testing uses RAM `fastboot boot` and read-only TWRP log extraction only; never run `fastboot flash` or write UFS; never weaken Seatbelt.
   - Frame rate is judged by display-side `GopFramebuffer` actual presented frames (`[mfb c2]` / `CTL_FLUSH` FPS, P50/P95/P99); memory is cross-checked via `sysctl hw.memsize`, `vm_stat`, and `Adreno740` BO accounting.
-  - Per-group verification for the 28 merged PRs is tracked in [2PRs_TodoList.md](2PRs_TodoList.md); `NativeMetal` PR and architecture status is tracked in [../native-metal/TODO_TRACKER.md](../native-metal/TODO_TRACKER.md).
+  - Per-group verification for the 28 locally integrated PRs is tracked in [2PRs_TodoList.md](2PRs_TodoList.md); `NativeMetal` PR and architecture status is tracked in [../native-metal/TODO_TRACKER.md](../native-metal/TODO_TRACKER.md).
 
 ---
 
@@ -23,13 +23,13 @@
 - **Progress status**: Completed (verified steady across R3–R16 hardware runs)
 - **Verification**: Build: Pass; Unit: Pass; Hardware: Pass (multi-run `sheng` `pure-obs` / `desktop` / `interactive` regression)
 - **Measured results**:
-  - R1 baseline: `hw.memsize = 7,852,572,672 B` (`7.313 GiB`); FDT `/memory/reg` lists `7,888.625 MiB` out of `8,192 MiB` onboard RAM.
-  - **R3–R16 verified steady**: `hw.memsize = 8,073,469,952 B` (**`7,699.5 MiB` / `7.519 GiB` / `8.07 GB`**, **`+326.1 MiB`** net gain vs. R1c, `29` dynamic outside ranges / `1,602 MiB` adopted, `0` refused, `0` panics / `0` SError / `0` SMMU / `0` TZ faults); dynamically adapts 8/12/16 GiB from ABL FDT.
+  - Pre-mission `m2v` baseline: `hw.memsize = 7,852,572,672 B` (`7,488.8 MiB` / `7.313 GiB`); FDT `/memory/reg` lists `7,888.625 MiB` out of `8,192 MiB` onboard RAM. Initial NativeGPU R1c baseline: `7,731,593,216 B` (`7,373.4 MiB` / `7.201 GiB`).
+  - **R3–R16 verified steady**: `hw.memsize = 8,073,469,952 B` (**`7,699.5 MiB` / `7.519 GiB` / `8.07 GB`**, **`+341,876,736 B` (`+326.0 MiB`) vs. R1c** and **`+220,897,280 B` (`+210.7 MiB`) vs. pre-mission `m2v`**, `29` dynamic outside ranges / `1,602 MiB` adopted, `0` refused, `0` panics / `0` SError / `0` SMMU / `0` TZ faults); dynamically adapts 8/12/16 GiB from ABL FDT.
   - Wi-Fi & peripherals: `ShengUfs` multi-UPL DMA fix verified across R8c–R16 with `en0` live association and network weather refresh; Bluetooth, UFS, touch, HID, USB-CDC, audio, and display show zero functional errors.
 - **Tasks**:
   - [x] Audit `uefi-sheng`, EFI Final MemoryMap, DT `/reserved-memory`, and `DarwinBoot`/XNU outside-table.
-  - [x] R2 reclamation: dynamic FDT `LocateFirmwareFdt` HOB fix, UEFI reclaimable ranges, and ABL payload disk (`+212.1 MiB` → `7,585.5 MiB`).
-  - [x] R3 reclamation: integrated UEFI `DBI Dump` (`15 MiB` intersected with ABL live `Free[]`, `uefi-sheng@3dccc855`) and `--outside-unused-pil=1`, reaching **`7,699.5 MiB` (`7.519 GiB`)** across 29 ranges (`1,602 MiB`) with 0 faults.
+  - [x] R2 reclamation: dynamic FDT `LocateFirmwareFdt` HOB fix, UEFI reclaimable ranges, and ABL payload disk (`+212.1 MiB` vs. R1c → `7,585.5 MiB`).
+  - [x] R3 reclamation: integrated UEFI `DBI Dump` (`15 MiB` intersected with ABL live `Free[]`, `uefi-sheng@3dccc855`) and `outside-unused-pil=1`, reaching **`7,699.5 MiB` (`7.519 GiB`)** across 29 ranges (`1,602 MiB`) with 0 faults.
   - [x] Full cross-subsystem kernel log audit and Wi-Fi multi-UPL regression fix (`UniXNU@8f64750e`, `UniXNU-sheng@7f866c9`).
   - [x] Verify Wi-Fi, peripheral health, and zero SMMU/TZ faults across R8c–R16 (extended sleep/wake soak remains for Phase 6 long-soak testing).
 - **Acceptance**: `hw.memsize` approaches the hardware safety ceiling (~8 GB) with zero kernel panics, zero SMMU/TZ faults, and zero peripheral regressions.
@@ -42,13 +42,13 @@
 - **Verification**: Build: Pass; Unit: Pass; Hardware: Pass (`sheng` R10b / R14 / R15 / R16 full regression)
 - **Measured results**:
   - **R14 `nm-desktop-r14` end**: Total Used **`3.163 GiB` (`3.40 GB`)**, `swap = 0/0`.
-  - **R15 `nm-interactive-r15` post-4-MC-runs idle**: Total Used **`2.935 GiB` (`3.15 GB`)**, `swap = 0.00M / 0.00M`.
-  - **R16 `nm-interactive-r16` post-5-MC-runs idle**: Total Used **`3.172 GiB` (`3.41 GB`)** (`anon 1,209 + wired 1,451 + comp 513 MiB`), final slot `wire = 1,141–1,149 MiB`, `swap = 0.00M / 0.00M`.
-  - **R16 `nm-desktop-r16` (Simplified Chinese UI, `mem-desktop-end` post-Chrome + Stage Manager)**: Total Used **`3.385 GiB` (`3.63 GB`)** (`app = 1,313.9 MiB`, `wire = 1,607.6 MiB`, `comp = 544.6 MiB`), **`swap = 0/0`**; final slot `t=363s` `wire = 1,141 MiB`, `free = 4,428 MiB`, zero Wired rebound.
+  - **R15 `nm-interactive-r15` post-4-MC-runs idle**: Total Used **`3,011.2 MiB` (`2.941 GiB` / `3.16 GB`)** (`app 969.5 + wired 1,491.0 + comp 550.8 MiB`), `swap = 0.00M / 0.00M`.
+  - **R16 `nm-interactive-r16` post-5-MC-runs idle**: Total Used **`3,231.7 MiB` (`3.156 GiB` / `3.39 GB`)** (`app 1,203.9` [`anon 1,208.6 - purge 4.7`] `+ wired 1,513.6 + comp 514.2 MiB`; `anon + wired + comp = 3,236.5 MiB` / `3.161 GiB`), final slot `wire = 1,141–1,149 MiB` (`~1.11–1.12 GiB`), `swap = 0.00M / 0.00M`.
+  - **R16 `nm-desktop-r16` (Simplified Chinese UI, `mem-desktop-end` post-Chrome + Stage Manager)**: Total Used **`3,466.1 MiB` (`3.385 GiB` / `3.63 GB`)** (`app = 1,313.9 MiB`, `wire = 1,607.6 MiB`, `comp = 544.6 MiB`), **`swap = 0/0`**; final slot `t=363s` `wire = 1,141 MiB` (`1.114 GiB`), `free = 4,428 MiB`, zero Wired rebound.
 - **Tasks**:
   - [x] Collect per-scenario Wired, `App + Wired + Comp`, and all-process `root-mem-top` telemetry.
   - [x] Land R2–R11 memory trims: `GpuAddon` `-28.6 MiB` leak fix, `recommendedMaxWorkingSetSize` budget, real `setPurgeableState:`, lazy `_airCompiler`, `air_cache.cpp` `376 KiB` index + `pread()`, `_pipelineCache` hard cap, `unloadShaderCaches`, lazy `lrz_scratch_bo` / adaptive `PM4_RING`, Switch lazy COW unnest guard + `80%` clean warning + bounded idle compressor (`UniXNU@b7a9d5b5` / `3c98b9ab`), and proc-limit memory pressure purge + WS IOSurface LRU tuning (`NativeMetal@e573615` / `bf3ddde`).
-  - [x] Re-verify R10b / R14 / R15 / R16 on warm `v25` cache across desktop, Chrome, Stage Manager, and Minecraft: steady Total Used **`2.935–3.385 GiB`**, final Wired `~1.14 GiB` with zero rebound, `swap = 0`.
+  - [x] Re-verify R10b / R14 / R15 / R16 on warm `v25` cache across desktop, Chrome, Stage Manager, and Minecraft: steady Total Used **`2.941–3.385 GiB`**, final Wired **`~1.11–1.12 GiB` (`1,141–1,149 MiB`)** with zero rebound, `swap = 0`.
 - **Acceptance**: Total Used Memory stays within **`3–4 GB` (`≤ 4 GB`)**, App Memory reduced with zero Wired rebound, `swap = 0`.
 
 ---
@@ -63,12 +63,12 @@
     - `libraries_done = 195 / 195`, `crashed_paths = []` (`0` crashes / `0` timeouts), `pass1_elapsed_s = 1571.24 s`, `functions_compiled = 18,512 / 37,354`.
     - Pass 2 `NATIVE_METAL_AIR_CACHE_ONLY=1`: `pass2_ok = 256 / 256`, `pass2_fail = 0`, `pass2_timed_out = false`, elapsed `2,897.7 ms` (`100%` disk cache hits).
     - Persistent on-device cache populated **`62,200 → 62,428` `v25` `.nmir3` files** (`~519 MiB`).
-  - **Cross-reboot & locale-switch reuse (R14 & R16 `nm-desktop-r16`)**: `startup writable_air_v3 = 62,428 → desktop-end = 62,428` (**`+0` new `.nmir3` disk writes**, preserved across `en-US → zh-Hans-CN` locale switch), `0` GPU hangs / `0` faults, `0` `msgbuf` kernel GPU errors, and `0` `WindowServer`/`Chrome` fatal `nmv2-err`.
+  - **Cross-reboot & locale-switch reuse (R14 & R16 `nm-desktop-r16`)**: `startup writable_air_v3 = 62,428 → desktop-end = 62,428` (**`0` net `.nmir3` file-count growth**, preserved across `en-US → zh-Hans-CN` locale switch), `0` GPU hangs / `0` faults, `0` `msgbuf` kernel GPU errors, and `0` `WindowServer`/`Chrome` fatal `nmv2-err` (`100%` disk hit rate is scoped to cache-only Pass 2 `NATIVE_METAL_AIR_CACHE_ONLY=1` `256/256` above).
 - **Tasks**:
   - [x] Complete `26C5035r` `v25` host corpus precompile (`9,669` packed entries, `0` crashes) and fix `MPSMatrix` / `MPSNDArray` / `MXI.framework`.
   - [x] Clear the on-device **`195/195` (`0` crashes, `0` timeouts) + Pass 2 `256/256` `100%` disk reuse** hard gate on `sheng`.
-  - [x] Verify cross-reboot reuse (`writable_air_v3 = 62,428 → 62,428`, `+0` new `.nmir3` disk writes) across R10b / R14 / R16 including UI locale switch.
-- **Acceptance**: Full `195/195` ShaderCache compiles and passes cleanly on `sheng`, Pass 2 achieves `100%` disk reuse, cross-reboot reuse verified, zero driver compilation errors.
+  - [x] Verify cross-reboot reuse (`writable_air_v3 = 62,428 → 62,428`, `0` net `.nmir3` file-count growth) across R10b / R14 / R16 including UI locale switch.
+- **Acceptance**: Full `195/195` ShaderCache compiles and passes cleanly on `sheng`, Pass 2 achieves `100%` disk reuse, cross-reboot reuse verified (`0` net `.nmir3` file-count growth), zero driver compilation errors.
 
 ---
 
@@ -96,7 +96,7 @@
 
 ## 5. Minecraft On-Device Testing and Optimization (HMCL Offline Launch, Target 90–120 FPS)
 
-- **Progress status**: Completed R11–R16 optimization loop (120 Hz render/display pipeline verified at `110–115 FPS` with `0 > 16 ms`; dense-forest apples-to-apples `renderDistance=8` scaled `2.65×–3.0×` vs. R11c to `79–83.5 FPS` @ `1524×1016` and `50–54.5 FPS` @ Native 3K)
+- **Progress status**: Completed R11–R16 optimization loop (sky-pitch 120 Hz pipeline ceiling verified at `110–115 FPS` with `0 > 16 ms` across `17,810` GPU jobs; dense-forest apples-to-apples `renderDistance=8` scaled `2.65×–3.0×` vs. R11c to `79–83.5 FPS` @ `1524×1016` and `50–54.5 FPS` @ Native 3K [R15], while dense-forest `renderDistance=8` remains below the `90–120 FPS` target due to JVM main-thread saturation)
 - **Verification**: Build: Pass; Unit: Pass (`cargo test --workspace` `103/103`, `pm4_a740_test` ASan/UBSan, `run_objc_tests.py` `-Werror` all green); Hardware: Pass (`sheng` R11–R16 multi-run `nm-interactive` benchmarks with visual screenshot verification)
 - **Key Engineering Milestones (R11 → R16)**:
   - **OpenGL-over-Metal Bringup (R11)**: `UniXNU-sheng@d5dc6ea` (`IOGLBundleName = AppleMetalOpenGLRenderer` on `AGXAccelerator`), `Adreno740@f85a890` (`IOAccelSurface` / `IOSurfaceSendRight` GL Drawable Broker), `NativeMetal@add7149` / `3d25737` / `43b7461` (`IOSurfaceIsInUse` deadlock fix, GLCoreIR/GLIR → AIR compilation, Y-flip/empty viewport and pluginData sizing compatibility).
@@ -111,14 +111,14 @@
   | Scenario & Profile | Camera Angle (Visually Verified) | R11c Baseline | R15 (`7ad5167`) | R16 (`b264bf8`) | GPU Latency / Stability |
   | --- | --- | --- | --- | --- | --- |
   | Fabric+Sodium+Lithium `1524×1016` Retina (`renderDistance=8`, G1GC + Foreground QoS) | Dense forest apples-to-apples | ~28 FPS | **80.0–83.5 FPS** (84 peak, even with `Cortex-X3` throttled to 2.34 GHz) | **79.0–83.0 FPS** (`Cortex-X3` 2.957 GHz; partial horizon `96.0 FPS`) | `99.1–99.3% < 8 ms`, `0 > 100 ms`, `sskip 96.3%` (`+95.65 GiB`), `0` hangs / `0` faults across boot + all 3 `1524×1016` runs (`48,647` jobs) |
-  | Fabric+Sodium+Lithium `1524×1016` (120 Hz pipeline ceiling) | Sky-pitch angle (explicitly distinguished from forest) | N/A | N/A | **110.0–115.0 FPS** (`688.2 sub/s`) | `17,810` GPU jobs, **`0 > 16 ms`**, `99.3% < 8 ms`, `0` hangs / `0` faults |
-  | Fabric+Sodium+Lithium Native 3K (`3048×1706`) | Dense forest (R15) / sky-pitch (R16) | 19.14 FPS | **50.0–51.0 FPS** (**54.5 FPS** peak, `2.65×`) | 60.0–62.0 FPS (sky-pitch, `th = 555`) | `0 > 100 ms`, `0` faults (R16 Run 4 `3k-qos` `slot 173 t=348s` hit 1 late preempt switch timeout recovery `fence=51319`, `guilty=0, failed=0`; `16,220/16,221` preempts overall) |
+  | Fabric+Sodium+Lithium `1524×1016` (120 Hz pipeline ceiling) | Sky-pitch angle (explicitly distinguished from dense-forest target) | N/A | N/A | **110.0–115.0 FPS** (`688.2 sub/s`) | `17,810` GPU jobs with **`0 > 16 ms`**, `99.3% < 8 ms` (GPU job latency metric), `0` hangs / `0` faults |
+  | Fabric+Sodium+Lithium Native 3K (`3048×1706`) | R15: dense forest; R16: sky-pitch | 19.14 FPS | **50.0–51.0 FPS** (**54.5 FPS** peak, `2.65×`, dense forest) | 60.0–62.0 FPS (sky-pitch, `th = 555`) | `0 > 100 ms`, `0` faults (R16 Run 4 `3k-qos` `slot 173 t=348s` hit 1 late preempt switch timeout recovery `fence=51319`, `guilty=0, failed=0`; `16,220/16,221` preempts overall) |
   | Vanilla `1.21.4` Native 3K (`3048×1706`) | Dense forest apples-to-apples | ~11–12 FPS | **22.0–24.0 FPS** (`2.0×`) | **22.0 FPS** flat plateau | `0 > 100 ms`, `0` hangs / `0` faults |
 
 - **Remaining Bottleneck Note**:
-  - Under dense forest `renderDistance=8` at `1524×1016`, **symbolicated R15 sampling** confirms **~50% of main-thread samples are spent in Java JIT / JVM game-thread execution (`Cortex-X3` saturated at `87%–98%`)**, while the NativeMetal + OpenGL + `GopFramebuffer` 120 Hz pipeline sustains **`110–115 FPS` with `0 > 16 ms`** when not JVM-bound. Pushing dense-forest `renderDistance=8` past `90–120 FPS` depends primarily on JVM/game-side culling/render-distance tuning or reducing upper-layer OpenGL-over-Metal JNI/driver round-trips.
+  - Under dense forest `renderDistance=8` at `1524×1016`, **symbolicated R15 sampling** confirms **~50% of main-thread samples are spent in Java JIT / JVM game-thread execution (`Cortex-X3` saturated at `87%–98%`)**, while the NativeMetal + OpenGL + `GopFramebuffer` 120 Hz pipeline sustains **`110–115 FPS` (`0 > 16 ms` across `17,810` GPU jobs)** when not JVM-bound. Pushing dense-forest `renderDistance=8` past the `90–120 FPS` target depends primarily on JVM/game-side culling/render-distance tuning or reducing upper-layer OpenGL-over-Metal JNI/driver round-trips.
 - **Tasks**:
   - [x] Stage and verify macOS ARM64 **HMCL**, Zulu 21 FX, offline `Minecraft 1.21.4` dual profiles (Vanilla / Fabric+Sodium+Lithium), and automated benchmark harness.
   - [x] Land and host-verify `AppleMetalOpenGLRenderer` compatibility, Drawable Broker, and R11–R16 end-to-end performance optimizations.
   - [x] After clearing the `195/195` ShaderCache gate, complete R11c → R16 dual-profile on-device testing, screenshot inspection, and memory/stability sign-off on `sheng` (R16-0 eliminated the early-boot hang with `0` hangs / `0` faults across boot + all 3 `1524×1016` runs / `48,647` jobs; R16 Run 4 `3k-qos` `slot 173 t=348s` saw 1 late preempt switch timeout recovered cleanly `guilty=0, failed=0`).
-- **Acceptance**: Offline HMCL launch runs stably in-world with clean visuals, zero crashes / SMMU faults, `110–115 FPS` (`0 > 16 ms`) verified on the 120 Hz pipeline ceiling, and `79–83.5 FPS` (`1524×1016`) / `50–54.5 FPS` (Native 3K) in dense forest.
+- **Acceptance**: Offline HMCL launch runs stably in-world with visually clean rendering, zero crashes / SMMU faults, `110–115 FPS` (`0 > 16 ms` GPU job latency) verified on the sky-pitch 120 Hz pipeline ceiling, and `79–83.5 FPS` (`1524×1016`) / `50–54.5 FPS` (R15 Native 3K) in dense forest (`renderDistance=8`).

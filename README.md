@@ -16,6 +16,7 @@
 - [m2v/M2V_GPU_REPORT_2026-11-29.md](m2v/M2V_GPU_REPORT_2026-11-29.md)：M1–M5.2 GPU 120 Hz 优化、M5–M8 专项修复、Post-`m52` 增量与 7 仓上游合并汇总报告
 - [m2v/GPU_SOURCE_AUDIT_2026-11-29.md](m2v/GPU_SOURCE_AUDIT_2026-11-29.md)：7 仓上游合并前源码审计记录与 Chrome 158 TestUFO 稀疏采样像素坐标验证
 - [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)：M1–M9、阶段四 N0–N4 渐进原生化、内存回收与待实机验收项跟踪表
+- [m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md](m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md)：Uke 原神上游审查——独立正确性修复、复制优化及实验路径的依赖、验证与发布门禁
 
 ## `native-metal/` — 原生 `Metal → Adreno 740` 长期研究方案
 
@@ -25,4 +26,7 @@
 - [native-metal/M2V_REFERENCE_BASELINE.md](native-metal/M2V_REFERENCE_BASELINE.md)：`m2v` 阶段实测性能、CPU 拆解、内存/BO、应用兼容性与 120 Hz 系统避坑参考基线（NativeGPU 推进对照用）
 - [native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)：`NativeAdrenoMetalV2` `bot-debug` 点亮与 `nm01–nm04a` 120 Hz 优化报告、代码审查闭环及本地 CDC 视频录制工具用法
 
-- [Uke 原神上游审查](m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md)：独立正确性修复、复制优化及实验路径的依赖、验证与发布门禁
+## `reports/` — 实机验收与整合清单
+
+- [reports/TestTodo.md](reports/TestTodo.md)：`sheng` 8 GiB NativeGPU R1–R16 实机测试与优化总验收清单（启动内存回收、系统内存压降、ShaderCache 门禁、120 Hz/Chrome 液态玻璃与 Minecraft）
+- [reports/2PRs_TodoList.md](reports/2PRs_TodoList.md)：28 PR 本地整合验收与上游合并逐组核对清单（基线 2026-12-02）

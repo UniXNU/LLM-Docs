@@ -1,8 +1,12 @@
 # 28-PR Local Integration Verification and Upstream Merge TodoList
 
-> Baseline Date: 2026-12-02  
-> Scope: All 28 PRs merged locally into `main` (2 already merged upstream, 12 ready-open PRs, 14 Draft PRs).  
-> Purpose: Track host tests, hardware validation, and code review per feature group before deciding on upstream `UniXNU/*` merges.
+> **Language**: [简体中文](../../reports/2PRs_TodoList.md) | English
+
+> - **Baseline Date**: 2026-12-02
+> - **Scope**: All 28 PRs merged locally into `main` (2 already merged upstream, 12 ready-open PRs, 14 Draft PRs).
+> - **Purpose**: Track host tests, hardware validation, and code review per feature group before deciding on upstream `UniXNU/*` merges.
+> - **Hardware Safety Boundary**: On-device testing on `sheng` uses RAM `fastboot boot` and read-only TWRP `dd` only; flashing or erasing UFS and weakening Seatbelt are strictly prohibited.
+> - **Checkbox Semantics**: Top-level static pre-checks reflect local commit ancestry and static checks only (not upstream merge or per-group hardware pass); host checks, hardware validation, and upstream merge status are tracked separately under each group.
 
 ## Local Integration Baseline
 

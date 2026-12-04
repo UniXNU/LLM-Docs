@@ -45,11 +45,14 @@
 | `m2v/GPU_DEVELOPMENT_GUIDE.md` | 可复用的性能分析、构建/单测方法、高频审查缺陷、多仓合并顺序与故障排查表 |
 | `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md` | 特定基线的阶段汇总与实机验证快照；作为历史快照保留，不为了追随最新状态反复改写旧快照 |
 | `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` | 跨仓源码审计与边界核对快照 |
+| `m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md` | Uke 原神上游审查系列的依赖顺序、验证证据与发布门禁 |
 | `native-metal/README.md` | 原生 `Metal → Adreno 740` 架构、硬件基线、阶段路线与原型结论 |
 | `native-metal/TODO_TRACKER.md` | 原生驱动当前开发进度、PR 合并记录、已确认负结果与后续优化项 |
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | 原生 Metal Bundle 发现、签名、SPI、内核 ABI 与编译链接契约 |
 | `native-metal/M2V_REFERENCE_BASELINE.md` | `m2v` 实测性能、内存/BO、应用兼容性与 120 Hz 避坑参考基线（NativeGPU 对照用） |
 | `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | 原生驱动阶段性点亮与实机性能报告快照 |
+| `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU 实机测试与优化总验收清单与实测结论 |
+| `reports/2PRs_TodoList.md` | 本地整合 28 PR 的逐组主机自检、实机测试与上游合并核对清单 |
 
 ## 4. 状态与验证证据分开记录
 

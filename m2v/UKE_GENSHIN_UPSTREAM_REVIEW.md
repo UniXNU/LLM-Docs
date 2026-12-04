@@ -1,5 +1,7 @@
 # Uke 原神修复与优化上游审查
 
+> **Language**: 简体中文 | [English](../en/m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md)
+
 | 维度 | 状态 |
 | --- | --- |
 | 平台 | Xiaomi Pad7／SM7675／Adreno732，iPadOS27.0.1 24A446 |

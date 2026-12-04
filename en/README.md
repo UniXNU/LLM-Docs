@@ -16,6 +16,7 @@ This repository stores development guides, architecture roadmaps, boot-arg refer
 - [m2v/M2V_GPU_REPORT_2026-11-29.md](m2v/M2V_GPU_REPORT_2026-11-29.md): Consolidated report covering M1–M5.2 GPU 120 Hz optimization, M5–M8 targeted fixes, post-`m52` increments, and the 7-repo upstream merge
 - [m2v/GPU_SOURCE_AUDIT_2026-11-29.md](m2v/GPU_SOURCE_AUDIT_2026-11-29.md): Pre-merge source audit across 7 repositories and Chrome 158 TestUFO sparse-sampling pixel-coordinate proof
 - [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md): Progress tracker for M1–M9, Phase 4 N0–N4 incremental native-ization, boot memory reclamation, and pending hardware checks
+- [m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md](m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md): Uke Genshin Impact upstream review — dependencies, verification, and publication gates for correctness fixes, copy optimization, and experimental split-DS paths
 
 ## `native-metal/` — Native `Metal → Adreno 740` Long-Term Architecture
 
@@ -24,3 +25,8 @@ This repository stores development guides, architecture roadmaps, boot-arg refer
 - [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md): macOS 27.3 `arm64e` standalone Metal Bundle discovery and signing contract, private SPI list, kernel ABI, Vulkan-free shader compilation chain, and Rust PAC symbol remapping
 - [native-metal/M2V_REFERENCE_BASELINE.md](native-metal/M2V_REFERENCE_BASELINE.md): Measured `m2v` performance, CPU breakdown, memory/BO, app compatibility, and 120 Hz system pitfall reference baseline for NativeGPU development
 - [native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md): `NativeAdrenoMetalV2` `bot-debug` bringup and `nm01–nm04a` 120 Hz optimization report, code-review closure, and local CDC video recording usage
+
+## `reports/` — On-Device Verification and Integration Checklists
+
+- [reports/TestTodo.md](reports/TestTodo.md): `sheng` 8 GiB NativeGPU R1–R16 on-device verification and optimization checklist (boot memory reclamation, system memory reduction, ShaderCache gate, 120 Hz/Chrome liquid-glass, and Minecraft)
+- [reports/2PRs_TodoList.md](reports/2PRs_TodoList.md): Per-group verification and upstream merge checklist for the 28 locally integrated PRs (baseline 2026-12-02)

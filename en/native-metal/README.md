@@ -98,7 +98,9 @@ Data collected on `sheng` (SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×20
 | Tier C | Heavy 3D / WebGPU | Solid `60 FPS` at 60 Hz; report actual sustainable frame rate and bottlenecks honestly at 120 Hz |
 | Memory & Stability | 2-hour mixed soak, 100 app launch/close cycles, GPU resets | After 10 min idle `wired ≤ +128 MiB`; after 100 cycles `≤ +256 MiB`; reclaimable pools return within `±10%` after 2 h; stale `in-flight` count returns to zero after reset |
 
-## 5. `bot-debug` Hardware Bringup and `nm01–nm04a` Progress
+## 5. `bot-debug` Hardware Bringup and `nm01–nm04a` Progress (2026-11-30 Snapshot)
+
+> For current status (including `NativeMetal#61`–`#64`, `Adreno740#33`–`#34`, and the 2026-12-04 `sheng` 8 GiB R1–R16 hardware acceptance), see [TODO_TRACKER.md](TODO_TRACKER.md) and [../reports/TestTodo.md](../reports/TestTodo.md).
 
 - Progress status: Completed `nm01–nm04a` hardware iterations; PRs `#1`–`#18` merge (`e27eb32`), rebased `nm01–nm04a` (`9cc52ae`), and offline test-path cleanup (`87877ed`) are pushed to `UniXNU/NativeMetal` `feat/a740-bringup` (`nm04b` VSC binning deferred to the next phase)
 - Verification results: Build: Passed; Unit tests: Passed (Schema / C++ ASan+UBSan / Mesa `cffdump` E2E / Rust 82/82 / macOS ObjC++ ASan+UBSan); Hardware: Passed on `846c4ae0` for 360 s automated `Obs5Bench` / `P1DISP01` / 3K CDC visual inspection (manual interactive verification for Chrome/Safari/Flutter/Krita/System Settings icons pending)
