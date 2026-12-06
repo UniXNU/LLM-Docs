@@ -22,6 +22,7 @@ This repository stores development guides, architecture roadmaps, boot-arg refer
 
 - [native-metal/README.md](native-metal/README.md): Measured Adreno 740 hardware baseline and ceilings, BusyBox + Rust + C++ PM4 architecture split, 7 engineering contracts, Milestone 0 / Phase 1–6 roadmap, and 3-tier 120 Hz acceptance criteria
 - [native-metal/TODO_TRACKER.md](native-metal/TODO_TRACKER.md): `NativeMetal` macOS 27.3 desktop rendering progress, `UniXNU/NativeMetal` PR merge log, confirmed negative results, and Phase 5/6 performance TODOs
+- [native-metal/SHENG_120FPS_ROADMAP.md](native-metal/SHENG_120FPS_ROADMAP.md): Sustained 120 FPS Minecraft and ACK/QTI thermal, heterogeneous scheduling, fabric/GMEM/submission fusion roadmap and qualification gates
 - [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md): macOS 27.3 `arm64e` standalone Metal Bundle discovery and signing contract, private SPI list, kernel ABI, Vulkan-free shader compilation chain, and Rust PAC symbol remapping
 - [native-metal/M2V_REFERENCE_BASELINE.md](native-metal/M2V_REFERENCE_BASELINE.md): Measured `m2v` performance, CPU breakdown, memory/BO, app compatibility, and 120 Hz system pitfall reference baseline for NativeGPU development
 - [native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md): `NativeAdrenoMetalV2` `bot-debug` bringup and `nm01–nm04a` 120 Hz optimization report, code-review closure, and local CDC video recording usage

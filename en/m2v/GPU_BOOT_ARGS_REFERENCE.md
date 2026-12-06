@@ -120,3 +120,7 @@ Disabled by default; use only for profiling or fault reproduction:
 | `m2v-cpu-prof=1` | Enable single-frame CPU recording breakdown profiling |
 | `diag=1` | Enable full-stack diagnostic telemetry and export (adds overhead; do not use for formal FPS benchmarks) |
 | `gpu-trace=1` | Enable GPU tracing and set `SHENG_GPU_TRACE` (adds overhead; do not use for formal FPS benchmarks) |
+
+## 6. Proposed Switches for the Sustained 120 FPS Roadmap (`[Pending upstream]`)
+
+The 15 proposed switches for sustained 120 FPS and ACK/QTI thermal, heterogeneous scheduling, fabric, and rendering fusion on `sheng` (all unimplemented proposals, proposed default `0`, omit or set `0` to restore baseline behavior) are tracked in [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md#13-ack--qti-mechanism-fusion-and-proposed-switch-matrix) §1.3 and will be consolidated into this reference once implemented and queued for integration testing.

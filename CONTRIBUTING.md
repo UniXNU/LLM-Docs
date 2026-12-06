@@ -51,6 +51,7 @@
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | 原生 Metal Bundle 发现、签名、SPI、内核 ABI 与编译链接契约 |
 | `native-metal/M2V_REFERENCE_BASELINE.md` | `m2v` 实测性能、内存/BO、应用兼容性与 120 Hz 避坑参考基线（NativeGPU 对照用） |
 | `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | 原生驱动阶段性点亮与实机性能报告快照 |
+| `native-metal/SHENG_120FPS_ROADMAP.md` | `sheng` Minecraft 持续 120 FPS 与 ACK/QTI 温控、调度、总线及渲染全栈优化路线与实机验收门禁 |
 | `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU 实机测试与优化总验收清单与实测结论 |
 | `reports/2PRs_TodoList.md` | 本地整合 28 PR 的逐组主机自检、实机测试与上游合并核对清单 |
 

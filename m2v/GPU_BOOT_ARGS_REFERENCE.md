@@ -120,3 +120,7 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 | `m2v-cpu-prof=1` | 开启单帧 CPU 录制分段剖析 |
 | `diag=1` | 开启整栈诊断遥测与导出（引入额外开销，不用于正式帧率测量） |
 | `gpu-trace=1` | 开启 GPU 追踪并设置 `SHENG_GPU_TRACE`（引入额外开销，不用于正式帧率测量） |
+
+## 6. 持续 120 FPS 路线拟议参数（`[待合入]`）
+
+面向 `sheng` 持续 120 FPS 与 ACK/QTI 温控、异构调度、总线及渲染融合的 15 个拟议开关（均尚未实现，提议默认 `0`，设 `0` 或移除即回退基线策略）统一维护在 [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md#13-ack--qti-机制融合与拟议开关总表) §1.3，待代码实现并进入集成验证后同步合入本表。

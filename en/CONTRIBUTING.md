@@ -51,6 +51,7 @@ Maintain a single source of truth: active boot-args belong in `m2v/GPU_BOOT_ARGS
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | Native Metal Bundle discovery, signing, SPI, kernel ABI, and compilation/linking contract |
 | `native-metal/M2V_REFERENCE_BASELINE.md` | Measured `m2v` metrics, memory/BO footprint, app compatibility, and 120 Hz system pitfall baseline for NativeGPU comparison |
 | `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | Point-in-time native driver bringup and hardware performance report snapshot |
+| `native-metal/SHENG_120FPS_ROADMAP.md` | `sheng` sustained 120 FPS Minecraft and ACK/QTI thermal, scheduling, fabric, and rendering optimization roadmap and qualification gates |
 | `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU on-device testing, optimization checklist, and measured acceptance results |
 | `reports/2PRs_TodoList.md` | Per-group host check, hardware validation, and upstream merge checklist for the 28 locally integrated PRs |
 

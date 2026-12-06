@@ -116,7 +116,7 @@
   | Vanilla `1.21.4` 原生 3K（`3048×1706`） | 稠密森林同视角 | ~11–12 FPS | **22.0–24.0 FPS**（`2.0×`） | **22.0 FPS** 稳定平台 | `0 > 100 ms`，`0` hang / `0` fault |
 
 - **瓶颈说明（如实记录）**：
-  - 在 `1524×1016` 稠密森林 `renderDistance=8` 下，**R15 符号化采样**确认 **~50% 主线程采样占比位于 Java JIT / JVM 游戏主线程（`Cortex-X3` 已拉满 `87%–98%`）**，GPU 与 NativeMetal 提交链路已在天际仰角下实证可稳定推送 **`110–115 FPS`（`17,810` 次 GPU 作业 `0 > 16 ms`）**。后续若要在稠密森林 `renderDistance=8` 视角继续突破 `90–120 FPS` 目标，收益重心在游戏侧视距/实体剔除调优或 OpenGL-over-Metal 上层批处理减少 JNI/驱动往返次数。
+  - 在 `1524×1016` 稠密森林 `renderDistance=8` 下，**R15 符号化采样**确认 **~50% 主线程采样占比位于 Java JIT / JVM 游戏主线程（`Cortex-X3` 已拉满 `87%–98%`）**，GPU 与 NativeMetal 提交链路已在天际仰角下实证可稳定推送 **`110–115 FPS`（`17,810` 次 GPU 作业 `0 > 16 ms`）**。后续若要在稠密森林 `renderDistance=8` 视角继续突破 `90–120 FPS` 目标，待验证方向包括热预算重分配、异构调度、游戏侧视距/实体剔除调优、提交链合批与 GMEM/SYSMEM 选路优化，完整方案与拟议开关见 [../native-metal/SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md)。
 - **任务清单**：
   - [x] 备齐 macOS ARM64 版 **HMCL**、Zulu 21 FX、离线 `Minecraft 1.21.4` 双配置（Vanilla / Fabric+Sodium+Lithium）与自动化基准脚本。
   - [x] 合入 `AppleMetalOpenGLRenderer` 兼容性、Drawable Broker 与 R11–R16 全链路性能优化并通过全部主机测试。
