@@ -29,5 +29,6 @@
 
 ## `reports/` — 实机验收与整合清单
 
+- [reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)：`sheng` Minecraft 100–120 FPS 全栈优化与 R1–R12 实机验证报告（含 R16→R12 静态/3K/真实 `5.6 m/s` 动态演进、4 仓本地已验证提交 SHA、ACK 机制总结、新增回退开关与安全红线验证）
 - [reports/TestTodo.md](reports/TestTodo.md)：`sheng` 8 GiB NativeGPU R1–R16 实机测试与优化总验收清单（启动内存回收、系统内存压降、ShaderCache 门禁、120 Hz/Chrome 液态玻璃与 Minecraft）
 - [reports/2PRs_TodoList.md](reports/2PRs_TodoList.md)：28 PR 本地整合验收与上游合并逐组核对清单（基线 2026-12-02）

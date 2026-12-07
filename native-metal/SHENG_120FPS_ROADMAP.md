@@ -13,6 +13,7 @@
     - `UniXNU/UniXNU`：`f383c9fad229bee0e9b2161fd05c6eaf78bc858e`
     - `UniXNU/Adreno740`：`a8a41de8c65c903887083ad7e02ef2b69ab8cbde`
 - **开关与回退原则**：下文全部新开关均为 **`[待合入]`**，提议默认 `0`；移除参数或设为 `0` 立即回到现行基线策略。用户态/JVM 策略通过对应客户端启动配置传入，不建议全局生效。现行启动参数见 [GPU_BOOT_ARGS_REFERENCE.md](../m2v/GPU_BOOT_ARGS_REFERENCE.md)，R1–R16 实测详情见 [TestTodo.md](../reports/TestTodo.md)。
+- **后续落地实机验证**：基于本路线中 ACK/主线对齐温控、异构调度、CLPC WFI 停核及 `NativeMetal`/`Adreno740` 优化的 R1–R12 本地实机验证（1524 静态与 `5.6 m/s` 动态森林均达 `100–115.5 FPS`，原生 3K 稳 `60 FPS`，待合入上游）见 [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)。
 
 ---
 

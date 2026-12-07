@@ -13,6 +13,7 @@
     - `UniXNU/UniXNU`: `f383c9fad229bee0e9b2161fd05c6eaf78bc858e`
     - `UniXNU/Adreno740`: `a8a41de8c65c903887083ad7e02ef2b69ab8cbde`
 - **Switch and fallback policy**: All new switches below are **[Pending upstream]** with proposed default `0`; omitting a switch or setting it to `0` restores the baseline policy. Deliver userspace/JVM options through the target client launch profile rather than system-wide. See [GPU_BOOT_ARGS_REFERENCE.md](../m2v/GPU_BOOT_ARGS_REFERENCE.md) for active boot-args and [TestTodo.md](../reports/TestTodo.md) for R1–R16 measurements.
+- **Follow-up on-device verification**: Locally hardware-verified R1–R12 implementation results covering ACK/mainline-aligned thermal control, heterogeneous scheduling, CLPC WFI core parking, and `NativeMetal`/`Adreno740` optimizations (`100–115.5 FPS` across both static and `5.6 m/s` dynamic dense forest, locked `60 FPS` at native 3K; pending upstream) are recorded in [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md).
 
 ---
 

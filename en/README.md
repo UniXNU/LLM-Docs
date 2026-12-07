@@ -29,5 +29,6 @@ This repository stores development guides, architecture roadmaps, boot-arg refer
 
 ## `reports/` — On-Device Verification and Integration Checklists
 
+- [reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md): `sheng` Minecraft 100–120 FPS full-stack optimization and R1–R12 verification report (R16→R12 static/3K/authentic `5.6 m/s` dynamic progression, 4-repo locally verified SHAs, ACK/mainline mechanism summary, added rollback switches, and safety invariants)
 - [reports/TestTodo.md](reports/TestTodo.md): `sheng` 8 GiB NativeGPU R1–R16 on-device verification and optimization checklist (boot memory reclamation, system memory reduction, ShaderCache gate, 120 Hz/Chrome liquid-glass, and Minecraft)
 - [reports/2PRs_TodoList.md](reports/2PRs_TodoList.md): Per-group verification and upstream merge checklist for the 28 locally integrated PRs (baseline 2026-12-02)
