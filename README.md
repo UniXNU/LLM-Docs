@@ -12,7 +12,7 @@
 - [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)：性能分析、8 GiB 内存治理、二次源码审查重点、跨平台构建验证、多仓合并顺序与常见故障定位指南
 - [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)：P0–P3 与阶段二优化路线、门禁方法、C2 `CAMetalLayer` 三帧卡死根因、3 级直扫流水线、`3D-0` / `P0-B1` 与系统 120 Hz 解锁说明
 - [m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)：`m2v` 链路高 ROI 渐进原生化路线（N0–N4）：冷热分离、前端 POD 批量跨 FFI、Pass 融合/GMEM、BO 复用与 Turnip 内置原生 2D 执行器契约
-- [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)：`AdrenoMetal`、`Adreno740`、`GopFramebuffer`、`DarwinBoot` 及内存/D/S/N1–N4 实验开关与回退参数完整参考
+- [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)：上游与本地集成版本的图形、显示、CPU/GPU 调频温控及调度启动参数、默认值、回退方式与 `NativeMetal` 进程环境变量参考
 - [m2v/M2V_GPU_REPORT_2026-11-29.md](m2v/M2V_GPU_REPORT_2026-11-29.md)：M1–M5.2 GPU 120 Hz 优化、M5–M8 专项修复、Post-`m52` 增量与 7 仓上游合并汇总报告
 - [m2v/GPU_SOURCE_AUDIT_2026-11-29.md](m2v/GPU_SOURCE_AUDIT_2026-11-29.md)：7 仓上游合并前源码审计记录与 Chrome 158 TestUFO 稀疏采样像素坐标验证
 - [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)：M1–M9、阶段四 N0–N4 渐进原生化、内存回收与待实机验收项跟踪表
@@ -21,14 +21,14 @@
 ## `native-metal/` — 原生 `Metal → Adreno 740` 长期研究方案
 
 - [native-metal/README.md](native-metal/README.md)：Adreno 740 实测硬件基线与上限、BusyBox + Rust + C++ PM4 架构分工、7 项工程契约、Milestone 0 / Phase 1–6 路线与 120 Hz 三档验收标准
-- [native-metal/TODO_TRACKER.md](native-metal/TODO_TRACKER.md)：`NativeMetal` macOS 27.3 桌面渲染当前进度、`UniXNU/NativeMetal` PR 合并记录、已确认负结果与 Phase 5/6 性能优化 TODO
-- [native-metal/SHENG_120FPS_ROADMAP.md](native-metal/SHENG_120FPS_ROADMAP.md)：`sheng` Minecraft 持续 120 FPS 与 ACK/QTI 温控、异构调度、总线/GMEM/提交链融合架构路线与实机验收门槛
+- [native-metal/TODO_TRACKER.md](native-metal/TODO_TRACKER.md)：`NativeMetal` 当前进度、合入状态、已确认负结果与实测报告入口
+- [native-metal/SHENG_120FPS_ROADMAP.md](native-metal/SHENG_120FPS_ROADMAP.md)：`sheng` Minecraft 持续 `≥118 FPS`、原生 3K `≥90 FPS` 的剩余 15 项提案、独立原型与验收条件
 - [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)：macOS 27.3 `arm64e` 原生 Metal Bundle 发现与签名契约、私有 SPI 清单、内核 ABI、无 Vulkan 着色器编译链与 Rust PAC 符号重映射
 - [native-metal/M2V_REFERENCE_BASELINE.md](native-metal/M2V_REFERENCE_BASELINE.md)：`m2v` 阶段实测性能、CPU 拆解、内存/BO、应用兼容性与 120 Hz 系统避坑参考基线（NativeGPU 推进对照用）
 - [native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)：`NativeAdrenoMetalV2` `bot-debug` 点亮与 `nm01–nm04a` 120 Hz 优化报告、代码审查闭环及本地 CDC 视频录制工具用法
 
 ## `reports/` — 实机验收与整合清单
 
-- [reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)：`sheng` Minecraft 100–120 FPS 全栈优化与 R1–R12 实机验证报告（含 R16→R12 静态/3K/真实 `5.6 m/s` 动态演进、4 仓本地已验证提交 SHA、ACK 机制总结、新增回退开关与安全红线验证）
-- [reports/TestTodo.md](reports/TestTodo.md)：`sheng` 8 GiB NativeGPU R1–R16 实机测试与优化总验收清单（启动内存回收、系统内存压降、ShaderCache 门禁、120 Hz/Chrome 液态玻璃与 Minecraft）
+- [reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)：`sheng` Minecraft R1–R12 本地实机优化报告（四仓本地提交、静态与 `5.6 m/s` 动态森林结果、3K 测试、负结果与安全边界；待合入上游）
+- [reports/TestTodo.md](reports/TestTodo.md)：此前 `sheng` 8 GiB NativeGPU R1–R16 实机快照与总验收清单（启动内存回收、系统内存压降、ShaderCache 门禁、120 Hz/Chrome 液态玻璃与历史 Minecraft R11–R16）
 - [reports/2PRs_TodoList.md](reports/2PRs_TodoList.md)：28 PR 本地整合验收与上游合并逐组核对清单（基线 2026-12-02）

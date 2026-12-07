@@ -2,18 +2,24 @@
 
 > **Language**: [简体中文](../../m2v/GPU_BOOT_ARGS_REFERENCE.md) | English
 
-This document lists graphics, display, and memory boot arguments exposed by `AdrenoMetal`, `Adreno740`, `GopFramebuffer`, and `DarwinBoot`. Every optimization enabled by default retains a `=0` fallback toggle for fault isolation and same-binary A/B testing.
+This document lists kernel boot arguments exposed by `AdrenoMetal`, `Adreno740`, `GopFramebuffer`, `DarwinBoot`, and `UniXNU-sheng` (CPU/GPU DVFS, thermal policy, and XNU scheduler patches), together with process-level environment variables for `UniXNU/NativeMetal`. Each entry lists its upstream default, local default, and verified rollback setting (not limited to `=0`).
 
 > [!NOTE]
-> Arguments or tightened defaults marked **`[Pending upstream]`** exist only on the integration branch (`CrossDarwin/*` `integrate/prs-2026-12-01` or linked upstream Draft PRs) and are not yet merged into `UniXNU/*:main`.
+> Status legend:
+> - Unlabeled: active arguments merged in `UniXNU/*:main`.
+> - **`[Pending upstream]`**: present on the integration branch (`CrossDarwin/*` `integrate/prs-2026-12-01` or linked upstream Draft PRs) and not yet merged into `UniXNU/*:main`.
+> - **`[Hardware-verified locally / Pending upstream]`**: implemented and hardware-verified in the four local Minecraft R1–R12 commits (see [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)); not yet merged into upstream `main`.
+> - **`[Proposed / Not yet implemented]`**: roadmap design proposals with no runtime parser yet.
 
 ## 1. Passing Arguments
 
-Pass space-separated flags via kernel `boot-args`. Example:
+Pass space-separated kernel flags via `boot-args`; kernel boot-args take effect on the **next boot**. Userspace environment variables are passed per process and cached at subsystem initialization or first use. Historical `m2v` multi-arg syntax example (not the Minecraft R12 configuration):
 
 ```text
 gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 ```
+
+See [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md) for the exact kernel boot-args used in R12 hardware testing.
 
 ## 2. `AdrenoMetal` / `metal2vulkan` / Turnip Arguments
 
@@ -77,12 +83,15 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | --- | --- | --- |
 | `gpu-maint-scoped=0` | `1` (enabled) | Disable manifest-scoped cache maintenance (fall back to full table) |
 | `gpu-maint-all=1` | `0` (disabled) | Force full-table cache maintenance, also disabling `gpu-maint-scoped` and `gpu-impw-seed-skip` |
-| `gpu-impw-seed-skip=0..2` | `1` | Control submit-time CPU cache-flush skip policy for imported surfaces: `0` off, `1` skips `WorkSubmit` clean on eligible read-only entries, `2` extends skip to eligible write entries (`WorkComplete` `dc civac` is never skipped) |
-| `gpu-import-coherent-exp=0..3` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` N3 experimental toggle: `1` shadow audit only, `2` guarded `WorkSubmit` clean skip on single-owner non-scanout writes with non-coherent PTEs preserved, `3` requested WB-IS entry (keeps writable imports non-coherent and retains guarded mode-2 maintenance until cross-VM and display ownership revocation is implemented; `[walk]` page-table cleans stay enabled) |
+| `gpu-impw-seed-skip=0..2` | Upstream `1`; R12 local `2` `[Hardware-verified locally / Pending upstream]` | Control submit-time CPU cache-clean skip policy for imported surfaces (requires matching `cpu_tag` and page-range coverage; `WorkComplete` `dc civac` is never skipped): `1` restores RO-only skip, `0` disables completely, `2` extends to eligible write entries (invalid local values fall back to `2`; parsed in `NativeAdrenoVm.cpp`) |
+| `gpu-import-coherent-exp=0..3` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` N3 experimental toggle (integration branch): `1` shadow audit only, `2` guarded `WorkSubmit` clean skip on single-owner non-scanout writes with non-coherent PTEs preserved, `3` requested WB-IS entry (keeps writable imports non-coherent and retains guarded mode-2 maintenance until cross-VM and display ownership revocation is implemented; `[walk]` page-table cleans stay enabled) |
+| `gpu-import-rw-coherent=0\|1` | Absent upstream; R12 local `1` `[Hardware-verified locally / Pending upstream]` | `[Hardware-verified locally / Pending upstream]` Allow non-compositor clients to opt into WB-IS RW coherent imports (non-zero normalized to `1`; per-object eligibility still checked, excluding compositor scanout and `ownerUncached`; `0` disables on next boot; parsed in `NativeAdrenoUserClient.cpp`) |
+| `gpu-preempt-min-slice-us=N` | Absent upstream; R12 local `1200` (`0..4000`) `[Hardware-verified locally / Pending upstream]` | `[Hardware-verified locally / Pending upstream]` Minimum Ring 1 execution slice in µs (capped at `4000`; applied only when Ring 0 has no pending work; `0` restores immediate Ring 0 preemption on next boot; parsed in `NativeAdrenoSubmit.cpp`) |
 | `gpu-status-page=0` | Enabled | Disable read-only shared fence/status page (fall back to `GetStatus` traps) |
 | `gpu-fence-wake=0` | Enabled | Disable hardware-IRQ-driven fence wakeup |
 | `gpu-pool=0` | `1` (enabled) | Disable kernel memory-pool reuse |
-| `gpu-dcvs-min=N` | Board default | Set minimum GPU OPP index; on SM8550-AB, `gpu-dcvs-min=8` corresponds to `680 MHz` |
+
+> Note: `gpu-dcvs-min` is parsed in `UniXNU-sheng/package/GpuPowerProbe.cpp` and is documented in §5.
 
 ## 4. `GopFramebuffer`, `DarwinBoot`, and Memory Arguments
 
@@ -97,7 +106,10 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | `early-retire=0` | `1` (enabled) | Disable early-retire path |
 | `ca-triple-buffer=1` | Board default (`UniXNU-sheng/board.toml`) | Enable CoreAnimation `CAMetalLayer` triple-buffering to avoid 3-frame display-queue stalls at 120 Hz (see [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) and [../reports/TestTodo.md](../reports/TestTodo.md)) |
 | `ca-free-wakeup=1` | Board default (`UniXNU-sheng/board.toml`) | Wake CoreAnimation submit waiters promptly when a free buffer returns (see [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) and [../reports/TestTodo.md](../reports/TestTodo.md)) |
-| `edge-prime-cpu=N` | `-1` (disabled) | Pin Edge high-priority prime core (`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`; `sheng` SM8550-AB uses `edge-prime-cpu=7` for Cortex-X3, see [../reports/TestTodo.md](../reports/TestTodo.md)) |
+| `edge-prime-cpu=N` | Upstream `-1` (disabled; historical R16 passed `7`); R12 local `7` `[Hardware-verified locally / Pending upstream]` | Pin Edge/high-priority prime core (`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`; R12 local default `7` enables CPU 7 render lease and `WindowServer` isolation; `-1` disables on next boot) |
+| `edge-gpu-render-boost=0\|1` | Absent upstream; R12 local `1` `[Hardware-verified locally / Pending upstream]` | `[Hardware-verified locally / Pending upstream]` Enable `TH_BUCKET_SHARE_FG` interactivity floor and Prime reservation for active GPU render threads (`0` disables; `sheng-edge-prime-cpu.patch`) |
+| `edge-ep-bg-keep=0\|1` | Absent upstream; R12 local `1` `[Hardware-verified locally / Pending upstream]` | `[Hardware-verified locally / Pending upstream]` Keep `UT`/`BG` threads on A510 during active GPU rendering (`0` disables; `sheng-edge-prime-cpu.patch`) |
+| `edge-gold-spill-e=0\|1` | Absent upstream; R12 local `1` `[Hardware-verified locally / Pending upstream]` | `[Hardware-verified locally / Pending upstream]` Allow ordinary `role==0` overflow onto A510 when WFI derecommendation is active and Gold saturates (`0` disables; `sheng-edge-prime-cpu.patch`) |
 | `edge-pe-spill=1` | `0` (disabled) | Enable Edge P/E cluster spill scheduling (`UniXNU-sheng/patches/xnu-12377/zzzzzzzzzzz-sheng-edge-matrix.patch`, see [../reports/TestTodo.md](../reports/TestTodo.md)) |
 | `payload-disk-outside=0` | Enabled | Prevent `DarwinBoot` from relocating `DARWIN_INPUT_PAYLOAD_DISK` outside the low window |
 | `outside-bs=0` | Enabled `[Pending upstream]` | `[Pending upstream]` Prevent `DarwinBoot` from reclaiming outside `BsCode`/`BsData`/`Loader` ranges |
@@ -107,7 +119,38 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | `wifi-dma-mib=N` | `96` (`48..128`) `[Pending upstream]` | `[Pending upstream]` Tune WCN7850 Wi-Fi DMA window size (upstream default `128`; `128` restores previous default) |
 | `diag-keep-staging=1` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` Keep ~`48–50 MiB` diagnostic export staging buffers after completion (released by default on success on the integration branch) |
 
-## 5. Observation and Diagnostic Arguments
+## 5. `UniXNU-sheng` CPU / GPU DVFS and Thermal Arguments (`[Hardware-verified locally / Pending upstream]`)
+
+In `GpuPowerProbe.cpp` (`kGpuMHz[9]` on SM8550-AB), valid OPP levels `1..8` map to **`220, 295, 348, 401, 475, 550, 615, 680 MHz`** (index `0` is table entry `0` and is not a valid floor for `gpu-dcvs-min` or `gpu-dcvs-active-min`).
+
+| Boot-Arg | Upstream `origin/main` | R12 Local Default (Range) | Single-Switch Rollback / Disable | Parse Site | Purpose |
+| --- | --- | --- | --- | --- | --- |
+| `gpu-dcvs-min=N` | Source default `3` (board/test may pass `8`) | `3` (`1..8`, `348 MHz`) | Pass explicit level (e.g., `8` for `680 MHz`) | `package/GpuPowerProbe.cpp` | Set minimum GPU OPP index (subject to thermal ceiling) |
+| `gpu-dcvs-active-min=N` | Absent (hardcoded `max(floor, 6)`) | `3` (`1..8`, effective `max(floor, activeMin)`) | `6` (`550 MHz`, matches legacy hardcoded active level) | `package/GpuPowerProbe.cpp` | Set active GPU DCVS minimum level |
+| `gpu-dcvs-display-top=0\|1` | Absent (conditional top vote active) | `0` (disabled) | `1` (restores conditional display top vote) | `package/GpuPowerProbe.cpp` | When `1`, votes `680 MHz` if `sumBusy/sumNs >= 3%` and `dispAgeNs <= 250 ms` |
+| `gpu-dcvs-thermal=0\|1` | Absent | `1` (enabled) | `0` (disables progressive curve and `TRAPPING` level-4 cap; `SLEEPING` level-1 cap stays enforced) | `package/GpuPowerProbe.cpp` | Enable GPU thermal ceiling (`88/92/96 °C` with `2 °C` hyst → levels 7/6/4 + `TRAPPING` → 4), applied strictly after floor/touch/wake |
+| `gpu-dcvs-span=N` | `1` | `3` (`1..8` sampling windows, nominal 16 ms each) | `1` | `package/GpuPowerProbe.cpp` | Window span used in multi-window load estimation and both up/down stepping |
+| `cpufreq-thermal-legacy=0\|1` | Absent (legacy policy only) | `0` (disabled) | `1` (selects legacy `over_any` 75%/50% path and disables new domain/parking logic; local default `cpufreq-boost-max-c` remains `95`) | `package/CpuFreqProbe.cpp` | Enable legacy CPU thermal branch (restores `7 °C` `boostResumeC` delta) |
+| `cpufreq-e-shed=0\|1` | Absent | `1` (enabled) | `0` | `package/CpuFreqProbe.cpp` | Enable E-first thermal shedding and `d0` efficiency-knee framing caps (`1344/1017.6/902.4 MHz`) when `(framing \|\| gold_shed) && d2_busy_pm >= 500` |
+| `cpufreq-prime-frame-pct=N` | Absent (shared `framePct=60`) | `100` (`0..100`) | `60` | `package/CpuFreqProbe.cpp` | Non-turbo frame floor percentage for Prime X3 (`d2`) during active framing |
+| `cpufreq-d1-lmh-cap=N` | Absent | Omitted default `2323200 kHz` (explicit non-zero clamped `2188..2803` MHz and stored as `MHz×1000+999`) | `0` (disables cooperative `d1` cap) | `package/CpuFreqProbe.cpp` | Cooperative multi-Gold / `d2`-clipped `d1` cap (`2323.2 / 2188.8 / 2054.4 MHz`) when `d2_busy_pm >= 500` |
+| `edge-gold-lmh-shed=0..3` | Absent | `1` (`>3` clamped to `3`) | `0` (disabled; always returns `0xFFu`) | `package/CpuFreqProbe.cpp`, `ThermalPolicy.h` | Derecommends Gold cores when ready, framing, `d2_busy_pm >= 500`, and `(d2_clipped \|\| d1_hot_cores >= 3)`: `1`=fixed `0xBFu` (`cpu6`), `2`=fixed `0x9Fu` (`cpu5–6`), `3`=adaptive `0xBFu↔0x9Fu`; `pressure_level >= 3` restores `0xFFu` immediately |
+| `cpufreq-d2-shed-turbo=0\|1` | Absent | `0` (disabled) | `0` (disables opt-in experiment) | `package/CpuFreqProbe.cpp` | Opt-in `d2` `3187.2 MHz` turbo attempt when derecommended and unclipped |
+
+> [!NOTE]
+> Even when `gpu-dcvs-display-top=1`, `gpu-dcvs-active-min=6`, and `gpu-dcvs-span=1` are set together, R12 `GpuPowerProbe.cpp` still differs from upstream in ramp constants (`32 ms` vs legacy `50 ms` busy threshold, `115%` vs `110%` headroom, `85%` vs `80%` step-down ratio). Per-switch overrides support single-variable isolation on one binary; strict upstream comparisons require the upstream build.
+
+## 6. `UniXNU/NativeMetal` Process Environment Variables (`[Hardware-verified locally / Pending upstream]`)
+
+| Environment Variable | Default Behavior | Rollback / Override Parsing | Caching & Timing | Parse Site | Purpose |
+| --- | --- | --- | --- | --- | --- |
+| `NM_V2_COHERENT_CLIENT_IOSURFACE` | Enabled for non-compositor processes | `0` / `false` / `FALSE` / `off` / `OFF` (trimmed) disables | `OnceLock` cached on first check | `rust/backend-xnu-adreno/src/lib.rs` | Allows non-compositor external IOSurfaces to request WB-IS RW coherent imports (forced off for `WindowServer`/`backboardd`) |
+| `NM_V2_SKIP_WC_IMPORT_MAINT` | Enabled | `0` / `false` / `FALSE` / `off` / `OFF` (trimmed) disables | `OnceLock` cached on first check | `rust/backend-xnu-adreno/src/lib.rs` | Probes kernel-verified `NativeAdrenoMapFlagRequireUncached` WC/NC imports to skip redundant submit-side `dc cvac` |
+| `NM_V2_GL_ASYNC_COMMIT` | Disabled (inline eligible GL CBs) | First char `'1'` restores async GL offload | Static local cached on first call | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | Inlines eligible OpenGL command buffers (CBs with waits/segments/shadow work still fall back to `_submitQueue`) |
+| `NM_V2_GCD_COMPLETION` | Disabled (non-RT branch creates dedicated executor) | First char `'1'` skips dedicated non-RT executor and uses GCD `_completionQueue` | Read in non-RT queue init branch (does not affect RT executor path) | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | Controls completion callback dispatch on non-RT queues |
+| `NM_V2_ZERO_FULL_DESC_SLICE` | Disabled (selective zeroing) | Unset, empty, or first char `'0'` is false; any other non-empty first char is true (e.g., `'1'`; note `"false"` also evaluates true) | Static local cached on first call | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | Restores full descriptor-slice zeroing on every pass |
+
+## 7. Observation and Diagnostic Arguments
 
 Disabled by default; use only for profiling or fault reproduction:
 
@@ -121,6 +164,6 @@ Disabled by default; use only for profiling or fault reproduction:
 | `diag=1` | Enable full-stack diagnostic telemetry and export (adds overhead; do not use for formal FPS benchmarks) |
 | `gpu-trace=1` | Enable GPU tracing and set `SHENG_GPU_TRACE` (adds overhead; do not use for formal FPS benchmarks) |
 
-## 6. Proposed Switches for the Sustained 120 FPS Roadmap (`[Pending upstream]`)
+## 8. Remaining Proposed Switches for the Sustained 120 FPS Roadmap (`[Proposed / Not yet implemented]`)
 
-The 15 proposed switches for sustained 120 FPS and ACK/QTI thermal, heterogeneous scheduling, fabric, and rendering fusion on `sheng` (all unimplemented proposals, proposed default `0`, omit or set `0` to restore baseline behavior) are tracked in [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md#13-ack--qti-mechanism-fusion-and-proposed-switch-matrix) §1.3 and will be consolidated into this reference once implemented and queued for integration testing.
+The 15 unimplemented roadmap switch proposals targeting sustained `≥118 FPS` and native 3K `≥90 FPS` are tracked in [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md#13-ack--qti-mechanism-fusion-and-proposed-switch-matrix) §1.3 and will be added to this reference once implemented and queued for integration testing.

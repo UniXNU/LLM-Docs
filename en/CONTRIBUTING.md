@@ -10,9 +10,9 @@ Before writing code or opening a PR, search existing docs by symptom, component 
 
 - Current `m2v` progress and pending verifications: [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)
 - Architecture constraints, optimization roadmap, and deferred designs: [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md), [m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)
-- Boot arguments and fallback toggles: [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
+- Boot arguments, process environment variables, and rollback settings: [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
 - Development, troubleshooting, and review focus areas: [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)
-- Native driver progress, architecture, and contracts: [native-metal/README.md](native-metal/README.md), [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)
+- Native driver progress, architecture, contracts, and local verification reports: [native-metal/README.md](native-metal/README.md), [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md), [reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)
 
 When a related record is found, verify the applicable commit SHA, device model, OS build, and test conditions first. If the baseline has changed and requires re-testing or a different approach, explicitly document how the new record differs from prior conclusions.
 
@@ -22,7 +22,7 @@ Whenever submitting a GPU or display-stack code PR to `UniXNU` (performance opti
 
 1. **Keep untested PRs in `Draft`; do not mark `Ready for Review`**: Any code or feature PR that has **not passed self-testing by an Agent or human developer** must be created and kept as `Draft`, and must not be created as a non-Draft PR or marked `Ready for Review`. Mark a PR `Ready for Review` only after completing scope-appropriate self-verification (build, relevant unit tests, and on-device testing when runtime/driver/hardware behavior is affected) and recording the executor, scope, and results truthfully in the PR description.
 2. **Co-submit and cross-link**: Open or update the corresponding `LLM-Docs` PR alongside the GPU code PR. Link the `LLM-Docs` PR in the code PR description, and list all related code PR links in the `LLM-Docs` PR.
-3. **Staged status updates**: Before the code PR merges, mark its status accurately as `In Progress`, `Ready to Merge`, or `Blocked`. After the code PR merges, backfill the actual merge commit SHA, cross-repo status, final progress, and verification results in the `LLM-Docs` PR to close the loop.
+3. **Staged status updates**: Before the code PR merges, mark its status accurately as `In Progress`, `Pending Merge`, or `Blocked`. After the code PR merges, backfill the actual merge commit SHA, cross-repo status, final progress, and verification results in the `LLM-Docs` PR to close the loop.
 4. **Record negative results and verification runs**: Work that yields significant negative results, blocker root causes, hardware/OS boundary confirmations, or on-device regression results must still be recorded in `LLM-Docs` even if no code is merged.
 5. **Cross-repo PR template check**: Recommended checklist items to add to GPU-related `UniXNU` repository PR templates for reviewers to verify:
    - `- [ ] Self-tested and passed by an Agent or human developer for the affected scope (keep as Draft and do not mark Ready for Review until passing)`
@@ -32,14 +32,14 @@ Typo fixes or single-repo non-behavioral tweaks do not require a new report; upd
 
 ## 3. File Ownership and Update Locations
 
-Maintain a single source of truth: active boot-args belong in `m2v/GPU_BOOT_ARGS_REFERENCE.md`, current `m2v` progress belongs in `m2v/TODO_TRACKER.md`, and current `native-metal` progress belongs in `native-metal/TODO_TRACKER.md` and `native-metal/README.md`. Other pages should use relative links rather than duplicating parallel tables. Every Chinese document at the repository root or subdirectory has a mirrored English edition under `en/` at the same relative path; keep both languages and their top language-switch links in sync.
+Maintain a single source of truth: active boot-args and `NativeMetal` process environment variables belong in `m2v/GPU_BOOT_ARGS_REFERENCE.md`, current `m2v` progress belongs in `m2v/TODO_TRACKER.md`, and current `native-metal` progress belongs in `native-metal/TODO_TRACKER.md` and `native-metal/README.md`. Other pages should use relative links rather than duplicating parallel tables. Every Chinese document at the repository root or subdirectory has a mirrored English edition under `en/` at the same relative path; keep both languages and their top language-switch links in sync.
 
 | File | Scope and Update Trigger |
 | --- | --- |
 | `README.md` (`en/README.md`) | Repository index and guideline entry; update whenever documents are added, renamed, or removed |
 | `CONTRIBUTING.md` (`en/CONTRIBUTING.md`) | Progress-update rules, PR `Draft` gate, and documentation maintenance guidelines |
 | `m2v/TODO_TRACKER.md` | Current `m2v` milestone status, blockers, and pending verification items; keep concise conclusions linked to detailed evidence |
-| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | Boot-arg additions/changes/removals, defaults, behavior, parse sites, and `=0` fallbacks; mark unmerged changes as pending rather than overwriting active defaults |
+| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | Parse sites, upstream defaults, local defaults, valid ranges, and verified rollback settings for kernel boot-args and process environment variables; label unmerged entries clearly without overwriting upstream defaults |
 | `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` | `m2v` architecture design, stage gates, optimization roadmap, and disproven/deferred design boundaries |
 | `m2v/NATIVE_HOTPATH_ROADMAP.md` | `m2v` high-ROI incremental native-ization (N0–N4) contracts, parallel tracks, and acceptance gates |
 | `m2v/GPU_DEVELOPMENT_GUIDE.md` | Reusable profiling, build/unit-test workflows, recurring review defects, multi-repo merge order, and troubleshooting tables |
@@ -51,8 +51,9 @@ Maintain a single source of truth: active boot-args belong in `m2v/GPU_BOOT_ARGS
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | Native Metal Bundle discovery, signing, SPI, kernel ABI, and compilation/linking contract |
 | `native-metal/M2V_REFERENCE_BASELINE.md` | Measured `m2v` metrics, memory/BO footprint, app compatibility, and 120 Hz system pitfall baseline for NativeGPU comparison |
 | `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | Point-in-time native driver bringup and hardware performance report snapshot |
-| `native-metal/SHENG_120FPS_ROADMAP.md` | `sheng` sustained 120 FPS Minecraft and ACK/QTI thermal, scheduling, fabric, and rendering optimization roadmap and qualification gates |
-| `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU on-device testing, optimization checklist, and measured acceptance results |
+| `native-metal/SHENG_120FPS_ROADMAP.md` | Remaining proposals, standalone prototype, and qualification gates for sustained `≥118 FPS` and native 3K `≥90 FPS` Minecraft on `sheng` |
+| `reports/SHENG_MC120_OPTIMIZATION_REPORT.md` | `sheng` Minecraft R1–R12 locally verified optimization report, four-repo commits, per-round comparisons, and negative results (pending upstream) |
+| `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU R1–R16 on-device snapshot, optimization checklist, and measured acceptance results |
 | `reports/2PRs_TodoList.md` | Per-group host check, hardware validation, and upstream merge checklist for the 28 locally integrated PRs |
 
 ## 4. Separate Progress Status from Verification Evidence
@@ -67,7 +68,8 @@ This structure applies to all new and updated progress entries; rewriting histor
 
 Follow these rules when recording conclusions:
 
-- Explicitly distinguish inference from measurement. Clearly mark unread code, unrun tests, or unverified hardware items; never report source review, build pass, or unit-test pass as hardware pass.
+- Explicitly distinguish inference from measurement. Clearly mark unread code, unrun tests, or unverified hardware items; never report source review, build pass, or unit-test pass as hardware pass. Cite fixed commits and repo-relative locations for source claims; cite sanitized run summaries and measurement windows for hardware claims; mark unrecorded fields `Not Recorded`.
+- Distinguish three public status labels: **Merged upstream** (with target branch and full merge SHA), **Hardware-verified locally / Pending upstream** (separating merge status from the verified build), and **Proposed / Not yet implemented** (design and promotion gates only, never described as an active runtime toggle).
 - Attach applicability scope to performance and compatibility data: device model, OS version, repositories and commit SHAs, key boot-args, test scenarios, and metric definitions (such as `GopFramebuffer` `CTL_FLUSH` display-confirmed FPS and P50/P95/P99, visual verification results, and Wired/swap usage). Mark missing fields as `Not Recorded`.
 - For multi-repo changes, list each `org/repo`, PR link, merge status (`Pending Merge` or PR head SHA before merge; backfill merge commit SHA after merge), and any remaining merge or verification steps.
 - When code/dependency changes, cross-repo ABI/protocol changes, boot-arg/default changes, OS/hardware updates, test-methodology changes, or contradictory measurements invalidate a prior conclusion, preserve the historical baseline and mark it `Pending Re-Verification on Current Version`; after re-verification, link the superseding commit or new report.
@@ -100,7 +102,7 @@ Select applicable fields as needed:
 
 - Status: Todo / In Progress / Pending Merge / Blocked / Merged / Done
 - Verification: Build: Pass / Fail / Not Verified; Unit Tests: Pass / Fail / Not Verified; Hardware: Pass / Fail / Not Verified
-- Baseline: org/repo and full commit SHA (or PR link), device / OS version, key boot-args
+- Baseline: org/repo, audited upstream SHA and full local HEAD commit SHA (or PR link), device / OS version, key boot-args
 - Result: Observed behavior and metrics; unverified scope
 - Evidence: Code PR, merge commit, test output, or relative report link
 - Attempted (optional): Method, observations, boundaries, and conditions warranting re-test
@@ -123,5 +125,5 @@ Select applicable fields as needed:
 1. **PR `Draft` gate respected**: PRs that have not passed scope-appropriate self-testing by an Agent or human developer remain in `Draft` and are not marked `Ready for Review`.
 2. **Status matches evidence**: Progress status and itemized verification results are separated; design inference, build pass, or unit-test pass are never reported as hardware pass.
 3. **PR and cross-repo links complete**: GPU code PR and `LLM-Docs` PR are cross-linked; multi-repo dependencies list per-repo status and backfill merge SHAs once merged.
-4. **Linked files and bilingual mirror in sync**: Added/modified boot-args are synced to `m2v/GPU_BOOT_ARGS_REFERENCE.md`; added or renamed documents are synced to `README.md`; Chinese root docs and `en/` mirrors remain aligned.
+4. **Linked files and bilingual mirror in sync**: Added, modified, or **default-changed** kernel boot-args (including existing flags) and process environment variables are synced to `m2v/GPU_BOOT_ARGS_REFERENCE.md`; added or renamed documents are synced to `README.md`; Chinese root docs and `en/` mirrors remain aligned.
 5. **Links and sanitization pass**: All relative links resolve, commands are directly runnable, and no local paths, device serial numbers, credentials, or extraneous tool identifiers are leaked.

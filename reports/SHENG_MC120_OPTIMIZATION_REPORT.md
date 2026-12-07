@@ -1,117 +1,113 @@
-# `sheng` Minecraft 100–120 FPS 全栈优化与 R1–R12 实机验证报告
+# `sheng` Minecraft R1–R12 实机优化报告
 
 > **Language**: 简体中文 | [English](../en/reports/SHENG_MC120_OPTIMIZATION_REPORT.md)
 
-- **进度状态**：待合并（本地实机已验证）
-- **验证结果**：构建：通过；单测：通过（主机 ASan/UBSan + `Adreno740` 8/8 单测 + `NativeMetal` Rust 单测 + `porting-record.py check`）；实机：通过（R1–R12 完整实机回归，全部通过 RAM `fastboot boot` 与只读 TWRP 日志回收验证，严禁刷写 UFS）
-- **证据类型**：跨仓源码审查 + 构建/单测 + R1–R12 完整实机回归与同机 A/B 对照
-- **适用平台**：Xiaomi Pad 6S Pro（`sheng`，SM8550-AB：`cpu0–2` `3×A510` 共享 `VDD_APC0`，`cpu3–4` `2×A715` + `cpu5–6` `2×A710` + `cpu7` `1×Cortex-X3` 共享 `VDD_APC1`，Adreno 740 `0x43050a01`，8 GiB LPDDR5X，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r` / XNU 12377
-- **基准场景**：Minecraft `1.21.4-fabric-perf`（Fabric + Sodium 0.6.13 + Lithium，固定 `ShengBenchWorld` 稠密森林，`renderDistance=8`，`enableVsync=false`，干净桌面：关闭台前调度与活动监视器）：
-  - 静态 `1524×1016` Retina（逻辑 `762×508`，冷启与热稳态）；
-  - 静态原生 3K `3048×2032`（逻辑 `1524×1016`）；
-  - 真实渲染稠密森林 `5.6 m/s` 动态奔跑扫视（`0.28 blocks/tick = 5.60 m/s` 匹配原版奔跑速度，`±25°` 偏航扫视，`Y=92`，`pitch=0`，每轮穿越约 `330–351` 格 / `20.4–21.9` 个区块，前后双张画面均经目视核验为 100% 完整渲染森林、零未加载虚空）。
-- **关联文档**：优化路线提案见 [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md)，R1–R16 历史基线见 [TestTodo.md](TestTodo.md)，现行启动参数见 [GPU_BOOT_ARGS_REFERENCE.md](../m2v/GPU_BOOT_ARGS_REFERENCE.md)。
+- **合入状态**：待合入上游（`Pending Merge`，本地 4 仓已提交，尚未推送至远端）
+- **验证对象**：基于 §1 四仓本地提交构建的 R12 最终候选镜像
+- **验证结果**：构建：通过；单测：通过（主机 ASan/UBSan + `Adreno740` 8/8 单测 + `NativeMetal` Rust 单测 + `porting-record.py check`）；实机：通过（R1–R12 多轮实机回归，镜像通过 RAM `fastboot boot` 启动，日志通过只读 TWRP 采集，测试期间未刷写 UFS）
+- **证据类型**：跨仓源码审查 + 构建/单测 + R1–R12 实机回归与同次启动 A/B 对照
+- **核心实机结论（R12 最终候选）**：
+  - `1524×1016` 动态 `5.6 m/s` 渲染森林（连续两轮 90 s 奔跑扫视）：32 s 连续窗口均值 **`96.19` / `95.72 FPS`**，末段 16 s 稳定段均值 **`101.62` / `102.81 FPS`**，2 s 槽峰值 **`115.5` / `112.0 FPS`**；`41,676` 个动态 GPU 作业中超过 `8 ms` 的计数为 `0`，完成侧缓存维护 `[maint] complete = 0 ops / 0 KiB`。
+  - `1524×1016` 静态森林：冷启 10 s 均值 **`96.60 FPS`**（峰 `101.5`），热稳前段 12 s **`98.00 FPS`**（峰 `102.5`）、后段 12 s **`97.42 FPS`**（峰 `101.0`）；同架构 R9–R11 热稳复测曾达 `101.40–105.30 FPS`（峰 `113.0`）。
+  - `3048×2032` 静态 3K：10 s 均值 **`59.80 FPS`**（峰 `61.5`，超过 `16 ms` 的 GPU 作业数为 `0`）。
+  - 注：本报告记录 R1–R12 本地实机已达成结果，不等同于路线图中的长期门禁（`≥118 FPS` 持续 20 分钟热稳态与 3K `≥90 FPS`，见 [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md) §5）。
+- **测试平台与默认基准配置**：
+  - **硬件与系统**：Xiaomi Pad 6S Pro（`sheng`，SM8550-AB：`cpu0–2` `3×A510` 位于 `VDD_APC0`，`cpu3–4` `2×A715` + `cpu5–6` `2×A710` + `cpu7` `1×Cortex-X3` 共享 `VDD_APC1`；Adreno 740 `0x43050a01`；8 GiB LPDDR5X；面板尺寸 `3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r` / XNU 12377。
+  - **软件与游戏配置**：Minecraft `1.21.4`（`1.21.4-fabric-perf`）、`Fabric Loader 0.20.1`、`fabric-api 0.119.4+1.21.4`、`Sodium 0.6.13+mc1.21.4`、`Lithium 0.15.3+mc1.21.4`、ARM64 `Java 21`（G1GC，堆上限 `max_mem_mib=2048`），固定 `ShengBenchWorld` 稠密森林，`renderDistance=8`，`enableVsync=false`。
+  - **分辨率区分**：面板物理尺寸固定 `3048×2032`；Retina 档逻辑窗口 `762×508`、渲染目标 `1524×1016`；原生 3K 档逻辑窗口 `1524×1016`、渲染目标 `3048×2032`（历史 R15 3K 森林对照使用 `3048×1706` 窗口，单列不混算）。
+  - **桌面与动态基准条件**：默认关闭台前调度与活动监视器（个别早期轮次例外在表内逐条标出）。动态基准脚本每 tick 前进 `0.28` 格（按 20 TPS 折合 `5.60` 格/秒，对应原版奔跑速度；单轮未单独记录实时 MSPT/TPS），在 `Y=92`、`pitch=0` 沿 `±25°` 偏航扫视运行约 `90 s`（单轮总位移 `327–351` 格，折合 `20.4–21.9` 个 16 格等效区块宽度）；帧率表取预热后 `32 s` 连续窗口及其末段 `16 s` 稳定段，起止两张截屏均经目视核验在采样时刻显示已完整加载的稠密森林、无未加载虚空。
+  - **R12 实际内核启动参数**：`cpufreq=4 vsync=120 vsync-fixed=1 ca-triple-buffer=1 ca-free-wakeup=1 outside-unused-pil=1 edge-prime-cpu=7 edge-pe-spill=0 gpu-power=9 gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 ci-mps=0`，叠加内核内置 `armcpu-edge=1 cpufreq-boost=1 thermal=1 thermal-level=1`；未显式传入 `gpu-dcvs-min`（因此 `GpuPowerProbe.cpp` 采用本地默认 `floor=3` / `activeMin=3` 即 `348 MHz`、`displayTop=0`、`thermal=1`、`span=3`），`CpuFreqProbe.cpp` 采用本地默认 `edge-gold-lmh-shed=1`、`cpufreq-e-shed=1`、`cpufreq-d1-lmh-cap` 省略默认 `2323200 kHz`，用户态未设置 `NM_V2_*` 覆盖项。全部参数定义、上游对照与回退设置统一维护在 [GPU_BOOT_ARGS_REFERENCE.md](../m2v/GPU_BOOT_ARGS_REFERENCE.md)。
+- **关联文档**：剩余路线提案与长期门禁见 [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md)，此前 NativeGPU R1–R16 实机快照见 [TestTodo.md](TestTodo.md)，参数与环境变量权威手册见 [GPU_BOOT_ARGS_REFERENCE.md](../m2v/GPU_BOOT_ARGS_REFERENCE.md)。
 
 ---
 
-## 1. 最终本地验证提交汇总（4 仓，待合入上游）
+## 1. 四仓基线与 R12 本地提交汇总（待合入上游）
 
-以下 4 仓改动均基于最新上游 `main`（并本地合入 `UniXNU/UniXNU-sheng` PR #171 与 `UniXNU/NativeMetal` PR #69）构建并完成 R12 最终候选镜像实机闭环，工作区均干净且尚未推送至远端：
+以下四仓本地提交基于审计时的 `origin/main`（其中 `UniXNU/UniXNU-sheng` 本地合入 [UniXNU/UniXNU-sheng#171](https://github.com/UniXNU/UniXNU-sheng/pull/171)，`UniXNU/NativeMetal` 本地合入 [UniXNU/NativeMetal#69](https://github.com/UniXNU/NativeMetal/pull/69)）：
 
-| 仓库 | 最终本地提交 SHA（完整 40 位） | 状态 | 核心改动范围 |
+| 仓库 | 审计时 `origin/main`（完整 40 位 SHA） | R12 本地 `HEAD`（完整 40 位 SHA） | 核心改动范围 |
 | --- | --- | --- | --- |
-| `UniXNU/UniXNU-sheng` | `98278fe09f5ed0dcd43d87d0dbd2295a09fe95d9` | 本地实机已验证 / 待合入上游 | ACK/主线对齐分域温控与 `ThermalPolicy.h`、保留 PR #171 多源 `ThermalLevel`、`CpuFreqProbe.cpp` Method 21 计数与效率拐点 `d0`/`d1` 治理、`GpuPowerProbe.cpp` 去硬锁与温控上限、`sheng-edge-prime-cpu.patch` Prime X3 独占保留与 CLPC WFI `0xBFu` 停核默认策略、ASan/UBSan 主机测试 |
-| `UniXNU/NativeMetal` | `1d87a67c4b7fa12ec9bb98e7e7754e583a7fa936` | 本地实机已验证 / 待合入上游 | 非合成器客户端 IOSurface WB-IS 一致性导入、WC 非缓存导入探测跳过 `dc cvac`、OpenGL 队列内联提交、每队列 OQ scratch 空闲表、64 槽 `ro_cache` 与 16 槽 `domain_cache`、选择性描述符清零与延迟 CB 集合初始化 |
-| `UniXNU/Adreno740` | `a7bcaaaeb4b3b303305f04f02392b447d12acd0e` | 本地实机已验证 / 待合入上游 | 导出 `native_adreno_submit_count()` 与 GPU 渲染线程调度钩子、默认 `gpu-impw-seed-skip=2`、Ring 1 `1.2 ms` 最小时间片防抢占乒乓、可选 WB-IS 客户端导入与 `RequireUncached` 探测、无锁两阶段 `WorkComplete` 退休与跨 VM 别名安全屏障 |
-| `UniXNU/UniXNU` | `7d34bf1f109df9811a1a2bbe498d731b01f2f966` | 本地实机已验证 / 待合入上游 | 组件清单锁定上述 `UniXNU/Adreno740` 提交 |
+| `UniXNU/UniXNU-sheng` | `1dea4c6533b7d178e31292dac2dd1970ceebf487` | `98278fe09f5ed0dcd43d87d0dbd2295a09fe95d9` | `ThermalPolicy.h` 分域温控与 `d0`/`d1` 效率拐点策略、保留 PR #171 多源 `ThermalLevel`、`CpuFreqProbe.cpp` 解耦提交计数与 WFI 核心降推荐、`GpuPowerProbe.cpp` 取消满足显示活动条件时的默认最高频率投票并新增温控上限、`sheng-edge-prime-cpu.patch` Prime X3 保留与 `edge-gold-lmh-shed=1` 默认固定 `0xBFu`、ASan/UBSan 主机测试 |
+| `UniXNU/NativeMetal` | `f884d7ea60213e366d6b3da4d3427ac151b41ad2` | `1d87a67c4b7fa12ec9bb98e7e7754e583a7fa936` | 非合成器客户端 IOSurface 可选 WB-IS RW 一致性导入、`NativeAdrenoMapFlagRequireUncached` WC 导入探测跳过提交侧 `dc cvac`、合格 OpenGL 命令缓冲内联提交、每队列 OQ scratch 空闲表、64 槽 `ro_cache` 与 16 槽 `domain_cache`、选择性描述符清零与延迟 CB 集合初始化 |
+| `UniXNU/Adreno740` | `a8a41de8c65c903887083ad7e02ef2b69ab8cbde` | `a7bcaaaeb4b3b303305f04f02392b447d12acd0e` | 导出 `native_adreno_submit_count()` 与 GPU 渲染线程调度钩子、默认 `gpu-impw-seed-skip=2`、Ring 1 `1.2 ms` 最小时间片、可选 WB-IS 客户端导入与 `NativeAdrenoMapFlagRequireUncached` 探测、分两阶段退休（在释放 `g.lock` 后执行完成侧 `dc civac` 并施加跨 VM 提交排斥） |
+| `UniXNU/UniXNU` | `f383c9fad229bee0e9b2161fd05c6eaf78bc858e` | `7d34bf1f109df9811a1a2bbe498d731b01f2f966` | 组件清单更新为上述 `UniXNU/Adreno740` 本地提交 |
 
 ---
 
-## 2. R16 基线 → R1–R12 实机性能演进表
+## 2. 实机性能演进（历史 R15/R16 对照 → Minecraft R1–R12）
 
-所有帧率均为显示端 `GopFramebuffer` `[mfb c2]` 实际确认翻页帧率（与 `WindowServer` 提交率交叉一致）；全部静态与 R9–R12 动态截图均经目视核验无花屏、无伪影、无未加载虚空。
+本节帧率均采用显示端 `GopFramebuffer` `[mfb c2]` 确认翻页帧率（按 2 s 采样槽统计；`WindowServer` 提交率仅作同窗辅助核对，不替代显示翻页计数）。历史 NativeGPU R15/R16 为早期本地集成镜像快照（见 [TestTodo.md](TestTodo.md)），不代表当前上游 `origin/main`。
 
-| 轮次 | 核心机制变化 | 静态 `1524` 冷启（FPS avg / peak） | 静态 `1524` 热稳（FPS avg / peak） | 静态 3K `3048×2032`（FPS avg / peak） | 动态 `5.6 m/s` 森林（FPS 32s avg / 稳态 / peak） | 关键观测与结论 |
+### 2.1 静态稠密森林与原生 3K 对照
+
+| 轮次 | 场景与渲染目标 | 窗口长度 | 全窗均值（FPS） | 稳定段（时长 / 均值 FPS） | 2 s 槽峰值（FPS） | 改动与关键观测 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **R16 基线** | 上游基线（`over_any` 75%/50% 全局温控崖、`displayBound→680 MHz`、无 Method 21 计数） | `79–83`（`qos`/`qos2`） | `79–83` | `50–51` / `54.5`（R15 森林） | 未测 | `d1/d2` 被压 50% 而 `d0` 满频 2016 MHz；`publish` 达 `172.4 µs/sub`，16k+ 抢占切换 |
-| **R1** | ACK 分域温控 + E-first 退频 + 去 GPU 硬锁 + Method 21 计数 + `impw-seed-skip=2` + Ring 1 `1.2 ms` 切片 | `74.5`（后段 `79.5 / 81.0`） | 未单测 | `58.2–59.5`（天际视角） | 未测 | `publish` 降约 72× 至 `2.4 µs/sub`、稳态 0 抢占；但 CPU 7 仍丢失 Render 线程（busy 跌至 39–59%） |
-| **R2** | `d2` 100% 帧地板 + OQ scratch 复用 + `commitAndWaitUntilSubmitted` 优化 | `71.5–77.0 / 79.5` | 未单测 | `45.0–48.1`（森林） | 未测 | `pool_h=0`、Wired 降 134 MiB；但 `sched_edge` 空闲窃取仍把 Render 拉散到 Gold（CPU 7 仅 40–52%） |
-| **R3** | XNU CPU 7 `bound_runq` 绑定与防窃取 + GL 内联提交 | `86.8 / 92.5` | 未单测 | `51.0 / 52.5` | 未测 | CPU 7 驻留升至中位 `978‰`、0 提交队列等待，+13–15 FPS；暴露 `d2` 热态 LMh 压频 |
-| **R4** | `NativeMetal` 非 RT 完成执行器与批量脏 BO + 尝试 `d1` 软件退频 `2054 MHz` | 未单测（同机热启） | `83.8 / 87.5` | `47.4 / 51.5` | 未测 | **关键硬件负结果**：共享 `VDD_APC1` 使 `d1` 软件退票在 `d2=2956` 时被抬回 `2592 MHz`；`[submit]` 降至 `12.86 µs` |
-| **R5** | 非合成器 IOSurface WB-IS 一致性（Fix A）+ 无锁退休（Fix B）+ UT/BG 留驻 A510 | `82.36 / 90.5` | `88.38 / 92.0` | `54.71 / 56.5` | 未测 | **`[maint] complete` 从 `10.5–12.9 GiB` 彻底清零至 `0 KiB`**；`100%` GPU 作业 `< 8 ms` |
-| **R6** | `REQUIRE_UNCACHED` WC 探测免 `dc cvac` + `PrepareScratch` 池化 + `d1` LMh 限频 `2188–2323 MHz` | `93.80 / 95.5`（稳态） | `94.00 / 107.0`（稳态，曾破百） | `56.06 / 58.0` | 未测 | `NativeMetal` CPU 占比腰斩（`21.4% → 9.4%`）；首破 100 FPS 峰值（`107.0`） |
-| **R7** | 阻断多核 Gold 虚假 `3.19 GHz` 升压 + 64 槽 `ro_cache` / 16 槽 `domain_cache` + 选择性清零 | `86.75 / 92.5`（含后台活动监视器） | `91.94 / 94.0`（零抖动，min `90.0`） | `54.17 / 58.5` | 未测 | 干净桌面全窗零抖动；但 3–4 个 Gold 满载仍令 `d2` 均值被 LMh 压至 `~2686 MHz`（差约 1 ms/帧） |
-| **R8** | 首次引入原生 XNU CLPC WFI 停核（停双 A710 `0x9Fu`）+ `edge-gold-spill-e=1` | `73.19 / 77.5` | `90.50 / 93.0` | `48.27 / 55.0` | 未测 | **负结果定位**：`d2` 100% 锁满 `2956.8 MHz`（最凉 `31.3 °C`），但 `WindowServer` 抢占 CPU 7 且 2×Gold 饥饿拖垮帧率 |
-| **R9** | `sheng_prime_reserved_for_render` 隔离 `WindowServer` 至 A715 + 改停单核 A710（`0xBFu`） | `93.10` / 稳态 **`101.50`** / `102.5` | `97.43` / 稳态 **`99.92`**（复测 **`101.66 / 105.30 / 113.0`**） | `57.08` / 稳态 **`59.83`** / `61.5` | 跑 B `71.9 / 90.5`；跑 C **`89.03 / 94.21 (14s) / 98.5`** | **静态突破 100–113 FPS**；建立真实 `5.6 m/s` 动态基准（淘汰失真的 `0.85 b/t` 虚空测试），定位动态瓶颈为 3 核 Gold 满载拖低 `d2` 至 `2491–2580 MHz` |
-| **R10** | 自适应 `0xBFu→0x9Fu` + 解除 `d0` 限频放至 `2016 MHz` | `86.94 / 94.0` | `88.90 / 93.5` | **`60.10 / 60.5`**（锁 60） | 跑 1 `84.85 / 88.0 / 97.0`；跑 2 `83.41 / 84.77 / 91.5` | **负结果定位**：`d0=2016 MHz` 耗尽 SM8550 整包功耗预算，直接夺走 `d2` `365–614 MHz` 并误触发静态 `0x9Fu` |
-| **R11** | `d0` 效率拐点封顶（`1344 / 1017.6 / 902.4 MHz`）+ `0xBFu` 主态 + `d1` 限频修剪 `2054.4 MHz` + 保守后备 `0x9Fu` | `98.00 / 102.5` | **`101.40 / 104.5`**（0 次误 `0x9f`） | `59.10 / 61.5` | 跑 1（`0xbf`）：**`96.41 / 102.69 (16s) / 112.0`**；跑 2（`0x9f`）：`85.36 / 92.0` | **同机决定性 A/B**：`0xbf` 首破 100–112 FPS 动态门槛，而同条件下 `0x9f` 即使 `d2` 高 20 MHz 仍低 `11–17 FPS` |
-| **R12（最终候选）** | 默认 `edge-gold-lmh-shed=1` 切为固定 Stage-1 `0xBFu`（3 Gold + 1 Prime，`=3` 保留为可选自适应） | `96.60 / 101.5` | `98.00`（前）/ `97.42`（后），峰 **`102.5`** | **`59.80 / 61.5`**（`0 >16ms`） | 跑 1：**`96.19 / 101.62 (16s) / 115.5`**；跑 2：**`95.72 / 102.81 (16s) / 112.0`** | **全项达标**：5 场景 64/64 有效样本 100% 保持 `0xbf`（0 次 `0x9f`），双动态轮稳态均破百且峰值 `112–115.5 FPS`，`41,676` 作业 `0 >8ms`，`0 KiB` 维护 |
+| **历史 R16** | `1524×1016` 森林（`qos`/`qos2`，冷热未拆分） | 见 `TestTodo.md` | `79.0–83.0` | 未记录 | 未记录 | 早期本地集成镜像；`over_any` 将 `d1/d2` 压至 50%，`d0` 仍满频 `2016 MHz`；`publish` 子阶段 `172.4 µs/sub`，16k+ 抢占切换 |
+| **历史 R15** | `3048×1706` 森林（历史窗口尺寸） | 见 `TestTodo.md` | `50.0–51.0` | 未记录 | `54.5` | 历史 3K 森林对照（与 R1–R12 的 `3048×2032` 渲染尺寸不同，不直接做差） |
+| **R1** | `1524×1016` 森林（冷启） | 20 s（前）/ 6 s（后） | `74.5`（前） / `79.5`（后） | 未记录 | `81.0` | 改动：分域温控、E 优先退频、去 GPU 默认显示顶票、`native_adreno_submit_count()`、`gpu-impw-seed-skip=2`、Ring 1 `1.2 ms` 切片。观测：`publish` 子阶段降约 72×（`172.4 → 2.4 µs/sub`），稳态 0 抢占；但 CPU 7 忙度跌至 39–59%（Render 仍迁移至 Gold）。*（同次启动 3K `3048×2032` 测得 `58.2–59.5 FPS` 为天际仰角，不计入森林序列。）* |
+| **R2** | `1524×1016` 森林 / `3048×2032` 3K 森林 | 20 s / 16 s | `71.5–77.0` / `45.0–48.1` | 未记录 | `79.5` / 未记录 | 改动：`d2` 100% 帧地板、OQ scratch 空闲表、`commitAndWaitUntilSubmitted` 优化。观测：`pool_h=0`，Wired `-134 MiB`；`sched_edge` 空闲窃取仍使 CPU 7 仅 40–52% 忙 |
+| **R3** | `1524×1016` 森林 / `3048×2032` 3K 森林 | 18 s / 14 s | `86.8` / `51.0` | 未记录 | `92.5` / `52.5` | 改动：CPU 7 `bound_runq` 绑定防窃取 + 合格 GL 内联提交。观测：CPU 7 `cpu_busy_pm[7]` 中位升至 `978‰`、提交线程条件等待归零，1524 增 `+13–15 FPS`；暴露热态 `d2` LMh 压频 |
+| **R4** | `1524×1016` 森林（同机热启） / `3048×2032` 3K 森林 | 20 s / 14 s | `83.8` / `47.4` | 未记录 | `87.5` / `51.5` | 改动：非 RT 完成执行器、批量脏 BO、试行 `d1` 软件退频至 `2054 MHz`。观测：**硬件负结果**——共享 `VDD_APC1` 下 `d2=2956 MHz` 时硬件仍将 `d1` 维持在 `2592 MHz`；`[submit us]` 总耗时降至 `12.86 µs/sub` |
+| **R5** | `1524×1016` 冷 / 热；`3048×2032` 3K | 14 s / 16 s / 14 s | `82.36` / `88.38` / `54.71` | 未记录 | `90.5` / `92.0` / `56.5` | 改动：非合成器 IOSurface WB-IS 一致性 + 锁外两阶段退休 + UT/BG 留驻 A510。观测：**完成侧 `[maint] complete` 从 R4 的 `10.47–12.88 GiB` 降至 `0 ops / 0 KiB`**；热稳态 GPU 作业 `0 > 8 ms` |
+| **R6** | `1524×1016` 冷 / 热；`3048×2032` 3K | 10 s（稳）/ 8 s（稳）/ 18 s | `86.63`（19 s） / `88.72`（18 s，含台前调度倾斜） / `56.06` | `10 s: 93.80` / `8 s: 94.00` / 未记录 | `95.5` / `107.0` / `58.0` | 改动：`NativeAdrenoMapFlagRequireUncached` 提交侧探测跳过 `dc cvac`、`PrepareScratch` 池化、`d1` LMh 上限 `2188–2323 MHz`。观测：`NativeMetal` 主线程采样占比从 R5 `21.4%` 降至 `9.4%`；热稳态首次出现 `>100 FPS` 槽峰值 |
+| **R7** | `1524×1016` 冷（后台含活动监视器） / 热（干净桌面）；`3048×2032` 3K | 12 s / 16 s / 18 s | `86.75` / `91.94` / `54.17` | 未记录（热稳全窗 min `90.0`） | `92.5` / `94.0` / `58.5` | 改动：阻断多核 Gold 活跃时 `d2` 的 `3187.2 MHz` Turbo 升压请求、64 槽 `ro_cache` / 16 槽 `domain_cache`、选择性描述符清零。观测：热稳 16 s 全窗区间 `90.0–94.0 FPS`；3–4 个 Gold 满载下 `d2` 仍均值 `~2686 MHz` |
+| **R8** | `1524×1016` 冷 / 热；`3048×2032` 3K | 16 s / 18 s / 11 s | `73.19` / `90.50` / `48.27` | 未记录 | `77.5` / `93.0` / `55.0` | 改动：首次引入 CLPC WFI 核心降推荐（停双 A710 `0x9Fu`）+ `edge-gold-spill-e=1`。观测：**负结果**——`d2` 在冷启 11/11 样本保持 `2956.8 MHz`（电池温度 `31.3 °C`），但 `WindowServer` 抢占 CPU 7 且 2×A715 饥饿导致帧率反降 |
+| **R9** | `1524×1016` 冷 / 热 / 热复测；`3048×2032` 3K | 20 s / 30 s / 32 s / 12 s | `93.10` / `97.43` / `101.66` / `57.08` | `8 s: 101.50` / `24 s: 99.92` / `20 s: 105.30` / `6 s: 59.83` | `102.5` / `107.0` / `113.0` / `61.5` | 改动：`sheng_prime_reserved_for_render` 将 `WindowServer` 导至 A715 并行 + 改为默认单核 A710 降推荐（`0xBFu`）。观测：静态 `1524` 稳态突破 `100 FPS`（复测 20 s 连续 `105.30 FPS`，峰 `113.0`），3K 峰 `61.5 FPS` |
+| **R10** | `1524×1016` 冷 / 热（前 / 后）；`3048×2032` 3K | 16 s / 12 s & 10 s / 10 s | `86.94` / `86.92 & 88.90` / `60.10` | 未记录 / 未记录 / `8 s: 60.38` | `94.0` / `91.0 & 93.5` / `60.5` | 改动：自适应 `0xBFu→0x9Fu` + 解除 `d0` 限频放至 `2016 MHz`。观测：**负结果**——`d0` 拉至 `1730–2016 MHz` 伴随 `d2` 下跌并在静态热稳 10/11 样本误触发 `0x9Fu`，静态退步 `11–15 FPS`；3K 达 `60.10 avg / 60.5 peak`（`0 > 16 ms`） |
+| **R11** | `1524×1016` 冷 / 热（前 / 后）；`3048×2032` 3K | 12 s / 12 s & 10 s / 10 s | `98.00` / `97.00 & 101.40` / `59.10` | 未记录 | `102.5` / `102.0 & 104.5` / `61.5` | 改动：`d0` 效率拐点上限（`1344/1017.6/902.4 MHz`）+ `0xBFu` 主态 + `d1` 限频修剪 `2054.4 MHz` + 保守后备 `0x9Fu`。观测：静态热稳恢复 `101.40 avg / 104.5 peak`，`0xbf` 11/11 零误触 `0x9f` |
+| **R12（最终候选）** | `1524×1016` 冷 / 热（前 / 后）；`3048×2032` 3K | 10 s / 12 s & 12 s / 10 s | `96.60` / `98.00 & 97.42` / `59.80` | 未记录 | `101.5` / `102.5 & 101.0` / `61.5` | 改动：默认 `edge-gold-lmh-shed=1` 切为固定 Stage-1 `0xBFu`（`=3` 保留自适应）。观测：三静态场景 `0xbf` 31/31（`0` `0x9f`），1524 `0 > 8 ms`，3K `0 > 16 ms`，`[maint] complete = 0 ops / 0 KiB` |
+
+### 2.2 真实渲染稠密森林 `5.6 m/s` 动态奔跑扫视（`1524×1016`）
+
+*注：R9 首次尝试 `0.85 blocks/tick`（`17.0 m/s`）直线飞行跑赢单人区块生成并进入未加载虚空，该组数据已作废；下表全部采用 `0.28 blocks/tick`（按 20 TPS 折合 `5.60 m/s`）且起止双截屏均为完整渲染森林的有效测试。*
+
+| 轮次与跑次 | 总位移（等效 16 格区块） | 采样掩码 `rec_mask` | 预热后连续窗口（时长 / 均值 FPS） | 末段稳定段（时长 / 均值 FPS） | 2 s 槽峰值（FPS） | GPU 作业 / 维护与关键观测 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **R9 跑 B** | `351.05` 格（`21.9`） | `0xbf` 16/16 | `38 s`: `71.89` | 未记录 | `90.5` | `26,612` 作业 `0 > 8 ms`，`[maint] complete = 0 KiB`；3 核 Gold 满载下 `d2` 均值 `2491.2 MHz` |
+| **R9 跑 C** | `326.67` 格（`20.4`） | `0xbf` 17/17 | `30 s`: `89.03` | `14 s`: `94.21` | `98.5` | `25,779` 作业 `0 > 8 ms`，`[maint] complete = 0 KiB`；`d2` 均值 `2579.6 MHz`（C2 降载后回升至 `2592–2956.8 MHz`） |
+| **R10 跑 1** | `330.41` 格（`20.7`） | `0x9f` 15/16 | `34 s`: `84.85` | `28 s (≥80)`: `88.00` | `97.0` | `20,117` 作业 `0 > 8 ms`；`d0=1783 MHz`，`[submit us]` 降至 `12.17–13.14 µs/sub`，G1GC safepoint 与 OpenAL 锁等待下降 |
+| **R10 跑 2** | `334.42` 格（`20.9`） | `0x9f` 15/17 | `34 s`: `83.41` | `30 s (≥80)`: `84.77` | `91.5` | `20,196` 作业 `0 > 8 ms`；同次启动对照见 `d0=2016 MHz` 时 `d2=2342.4 MHz` vs `d0=787.2 MHz` 时 `d2=2956.8 MHz` |
+| **R11 跑 1（`0xbf`）** | `337.02` 格（`21.1`） | `0xbf` 16/16 | `32 s`: **`96.41`** | `16 s`: **`102.69`** | **`112.0`** | `20,981` 作业 `0 > 8 ms`，`[submit us] 11.93 µs`，`[maint] complete = 0 KiB`；`d0=1015 MHz`，`d2=2687 MHz` |
+| **R11 跑 2（`0x9f`）** | `333.08` 格（`20.8`） | `0x9f` 15/17 | `32 s`: `85.36` | 未记录 | `92.0` | **同次启动 A/B 负对照**：与 R11 跑 1 同镜像同路径，尽管 `d2` 均值更高（`2707` vs `2687 MHz`），误锁 `0x9f` 后 32 s 全窗均值仍低 **`11.05 FPS`**（Render `cv` 等待 `0.7% → 8.6%`） |
+| **R12 跑 1** | `337.37` 格（`21.1`） | `0xbf` 17/17 | `32 s`: **`96.19`** | `16 s`: **`101.62`** | **`115.5`** | `20,842` 作业 `0 > 8 ms`，`[submit us] 12.12 µs`，`[maint] complete = 0 KiB`，`d0=974.7` / `d2=2709.5 MHz` |
+| **R12 跑 2（热态连测）** | `338.98` 格（`21.2`） | `0xbf` 16/16 | `32 s`: **`95.72`** | `16 s`: **`102.81`** | **`112.0`** | `20,834` 作业 `0 > 8 ms`，`[submit us] 11.95–12.00 µs`，`[maint] complete = 0 KiB`，`d0=888.0` / `d2=2784.0 MHz`（`2956.8 MHz` 占 10/16 样本） |
 
 ---
 
-## 3. 核心机制总结（ACK / Linux 主线对齐 + XNU/GPU 协同）
+## 3. 核心机制与代码实现总结
 
-1. **SM8550-AB 双供电轨与共享整包功耗约束治理（`UniXNU-sheng/package/{ThermalPolicy.h,CpuFreqProbe.cpp}`）**：
-   - 拆除原 `over_any` 触发全 CPU 75%/50% 阶梯悬崖，在保留 PR #171 `ThermalLevel`（`108 °C` SoC / `52 °C` 电池 3 秒 `SLEEPING` 及 `IOPMrootDomain` 门控）的前提下，采用 ACK 对齐的渐进曲线（`d1` 98–106 °C、`d2` 100–107 °C 线性退频，DDR `mem-thermal` 90/85 °C 迟滞并按失效闭环保留最后有效热快照）。
-   - 实机同机 A/B 证实：虽然 `d0`（3×A510）位于 `VDD_APC0`、`d1+d2` 共享 `VDD_APC1`，但 SM8550 固件 LMh 施加整包总功耗预算。`d0` 冲至 `1785–2016 MHz` V²f 陡峭区会直接拉低 `d2` `365–614 MHz`。R11/R12 在活跃渲染帧期或停核激活且 `d2_busy_pm >= 500` 时通过 `sheng_d0_framing_cap_khz()` 将 `d0` 限制在效率拐点（常态 `≤ 1344 MHz`，`d2` 受限或 P-LMh 时 `≤ 1017.6 MHz`，严重受限 `< 92%` 时 `≤ 902.4 MHz`，严格不低于 `gEFloorKHz=768 MHz` 且遵循稀疏 LUT 下界守卫）。
-   - 阻断多核 Gold 活跃时 `d2` 的虚假 `3187.2 MHz` 升压请求（防止共享 `VDD_APC1` 抬升电压反触发固件 LMh），同时在 `d2` 限频且停核激活时将 `d1` 再微修 1 档至 `2054.4 MHz`。
-   - 通过 `native_adreno_submit_count()` 修复 Method 21（`SubmitNative`）帧活动检测，同时豁免 `d0` 免受 60% 帧地板拉高。
-2. **原生 XNU CLPC WFI 停核与 `3+4+1` 异构调度隔离（`sheng-edge-prime-cpu.patch` + `CpuFreqProbe.cpp`）**：
-   - 在 `sheng-edge-prime-cpu.patch` 全部 5 处 XNU 选核/抢占/防窃取路径引入 8 槽无锁 seqlock GPU 渲染租约（250 ms）与 `sheng_prime_reserved_for_render` 机制：将 `role >= 3`（Minecraft Render）稳定绑定在 Prime X3（CPU 7），同时把 `WindowServer`（`role == 2, pri 79`）无饥饿地引导至 `A715`（`cpu3–4`）并行合成，避免其以 ~92 次/秒抢占 CPU 7。
-   - 利用 XNU 原生 `sched_perfcontrol_update_recommended_cores()`（在 `armcpu_cpu_init_completed != 0` 且释放 `gLock` 后调用，仅通过 WFI 降推荐、从不下电核心），默认在渲染期间采用 **固定 Stage-1 `0xBFu`**（仅停 `cpu6`，保留 `2×A715 + 1×A710 + 1×X3`），在释放 `VDD_APC1` 功耗/热预算的同时彻底避免 `0x9Fu`（2×Gold）导致的区块网格构建与同步等待饥饿。
-   - 活跃渲染期间将 `UT`/`BG` 后台任务保留在 A510，并允许 `role == 0` 溢出队列向 E 核泄洪（`edge-gold-spill-e=1`）。
-3. **GPU DCVS、抢占与 `NativeMetal` / `Adreno740` 缓存零冗余路径**：
-   - `GpuPowerProbe.cpp` 移除 `displayBound` 无条件锁 `680 MHz` 与固定 `550 MHz` 地板（默认活动下限降至 3 档），并在 floor/touch/wake 之后严格单调叠加 ACK 风格 GPU 温控上限（88/92/96 °C 2 °C 迟滞 + PR #171 `TRAPPING`/`SLEEPING`）。
-   - `Adreno740` + `NativeMetal` 对非合成器客户端外部 IOSurface 启用可选 WB-IS RW 一致性导入（**严格排除 `WindowServer`/`backboardd` 扫描输出与 `ownerUncached` 表面**），同时通过 `RequireUncached` 探测确认 `ownerUncached` WC 非缓存导入（含合成器表面）以跳过冗余 CPU `dc cvac`，并配合两阶段无锁完成退休，将每轮 `10.5–12.9 GiB` 的 `dc civac` 维护风暴降至 **`0 KiB`**；叠加 OpenGL 队列内联提交、OQ scratch 空闲表、64 槽 `ro_cache` / 16 槽 `domain_cache`、选择性描述符清零与 Ring 1 `1.2 ms` 最小时间片，使 `NativeMetal` CPU 占用减半、内核提交耗时降至 `~11.5–12.1 µs/sub`，稳态 GPU 作业 `100% < 8 ms`。
+1. **分域温控曲线、PR #171 压力分级与 `d0`/`d1` 效率拐点治理（`UniXNU-sheng/package/{ThermalPolicy.h,ThermalLevel.h,ThermalLevel.cpp,CpuFreqProbe.cpp}`）**：
+   - 替换旧版 `over_any` 触发全 CPU 75%/50% 阶梯限频：`ThermalPolicy.h` 中 `d1` 在 `98–106 °C`、`d2` 在 `100–107 °C` 线性将非 Turbo 上限从 100% 降至 65%。PR #171 `ThermalLevel.h` 的 CPUSS 阈值保持 `90 / 95 / 108 °C`（各有 `2 °C` 迟滞），SoC `≥108 °C` **或**电池 `≥52 °C` 持续至少 3 秒进入 `SLEEPING` 并由 `ThermalLevel.cpp` 向 `IOPMrootDomain` 上报 `kIOPMOverTemp`。
+   - DDR 热保护（`sheng_thermal_mem_update`）：`≥90 °C` 置位、`<85 °C` 清除、中间区间保持，输入为 `THERMAL_NONE` 时清除；激活期间将 `d0` 百分比上限收紧至 `66%`、`d1/d2` 收紧至 `85%`。E 核默认下限 `gEFloorKHz = 768000 kHz`（可由 `cpufreq-e-min` 覆盖），在非 Turbo 上限 `≥1500000 kHz` 且稀疏 LUT 守卫满足时保留该下限。
+   - **效率拐点 `d0`/`d1` 上限**（基于 R10 同次启动中 `d0=2016 MHz` 与 `d2` 下跌强相关的观测，推断 SM8550 固件 LMh 存在整包共享功耗预算）：当启用且 `(framing || gold_shed >= 1) && d2_busy_pm >= 500`（并满足非 Turbo 上限条件）时，`sheng_d0_framing_cap_khz()` 按状态输出 `1344 / 1017.6 / 902.4 MHz`（调用方在交付频率低于 92% 时传入严重限频布尔值）；`sheng_d1_lmh_cap_khz()` 通过同样准入后，在多核 Gold 负载或 `d2` 受限时收紧至 `2323.2 / 2188.8 MHz`，若 `gold_shed >= 1` 且 `d2` 受限则再微修 1 档至 `2054.4 MHz`（下界守卫相应放宽至 `2054400 kHz`）。同时阻断多核 Gold 活跃时 `d2` 的 `3187.2 MHz` Turbo 升压请求。
+   - **解耦提交帧计数**：`UniXNU/Adreno740`（`NativeAdrenoUserClient.cpp`）导出 `native_adreno_submit_count()`（当前基于上游 `main` 累加 `NativeAdrenoMethodSubmit=5` 与 `NativeAdrenoMethodSubmitManifest=19`，未来合入 [UniXNU/Adreno740#33](https://github.com/UniXNU/Adreno740/pull/33) Method 21 后仅需在驱动侧扩展计数），`CpuFreqProbe.cpp` 通过弱符号调用并豁免 `d0` 免受 60% 帧地板拉高。
+2. **XNU 异构调度隔离与 CLPC WFI 核心降推荐（`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch` + `CpuFreqProbe.cpp`）**：
+   - 补丁提供 8 槽无锁 seqlock GPU 渲染租约、`sheng_sched_note_gpu_client_thread()` 登记及 `sheng_prime_reserved_for_render()` 选核保护：在测试中将 Minecraft 渲染线程稳定留驻 Prime X3（CPU 7），同时把 `WindowServer` 导至 A715（`cpu3–4`）并行执行，减少对 CPU 7 的抢占；活跃渲染期还将 `UT`/`BG` 保留在 A510 并允许普通 `role == 0` 溢出队列向 E 核分流（`edge-gold-spill-e=1`）。
+   - `sheng_gold_shed_update()` 仅在就绪、渲染活跃、`d2_busy_pm >= 500` 且 `(d2_clipped || d1_hot_cores >= 3)` 时激活：模式 `1`（R12 默认）选 `0xBFu`（仅降低 `cpu6` 推荐度，保留 `2×A715 + 1×A710 + 1×X3`，不进行物理下电），模式 `2` 选 `0x9Fu`，模式 `3` 自适应；停用、未就绪或 `pressure_level >= 3` 立即返回 `0xFFu`。`CpuFreqProbe.cpp` 仅在 `armcpu_cpu_init_completed != 0` 且释放 `gLock` 后调用 `sched_perfcontrol_update_recommended_cores()`。
+3. **GPU DCVS 与 `NativeMetal` / `Adreno740` 缓存维护路径**：
+   - `GpuPowerProbe.cpp` 默认关闭显示触发的顶票（`gpu-dcvs-display-top=0`；开启时需活动占比 `sumBusy/sumNs >= 3%` 且 `dispAgeNs <= 250 ms`），将默认活动下限设为 `max(floor, 3)`（`348 MHz`，原硬编码 `6 = 550 MHz`），并在 floor/touch/wake 之后单调施加 GPU 温控上限（启用 `gpu-dcvs-thermal=1` 时 `88 / 92 / 96 °C` 配 `2 °C` 迟滞分别限 7/6/4 档、`TRAPPING` 限 4 档；`SLEEPING` 恒限 1 档；快照未通过新鲜度检查时沿用先前 `lastThermalCap`）。
+   - 缓存维护与提交优化分三部分协同：
+     1. 非合成器客户端外部 IOSurface 可按 `gpu-import-rw-coherent=1` 与 `NM_V2_COHERENT_CLIENT_IOSURFACE` 请求 WB-IS RW 一致性导入（**严格排除 `WindowServer`/`backboardd` 扫描输出与 `ownerUncached` 表面**）；
+     2. `NativeAdrenoMapFlagRequireUncached` 在 `Adreno740` 中校验导入的 RW 非一致性对象（要求 `wb=0, sh=2`，不符返回 `kIOReturnUnsupported`），使 `NativeMetal`（`NM_V2_SKIP_WC_IMPORT_MAINT`）在已验证的 WC/NC 表面（含合成器表面）上跳过冗余提交侧 `dc cvac`；
+     3. `Adreno740` 将 `WorkComplete` `dc civac` 改为两阶段退休并在释放 `g.lock` 后执行（期间通过 `retire_in_flight` 阻断并发 `submit()` 保证跨 VM 别名安全），叠加 `gpu-impw-seed-skip=2`、`1.2 ms` Ring 1 最小时间片（`PreemptMinSliceDefaultUs=1200`，上限 `4000`，仅在 Ring 0 空闲时生效）、合格 GL 命令缓冲内联提交、OQ scratch 空闲表、64 槽 `ro_cache` / 16 槽 `domain_cache` 与选择性描述符清零，R5–R12 中完成侧 `[maint] complete` 降至 `0 ops / 0 KiB`，R12 稳态 `[submit us]` 维持 `11.95–12.12 µs/sub`。
 
 ---
 
-## 4. 新增启动参数与环境变量回退清单
+## 4. 参数配置与回退参考
 
-以下全部新增开关均为 **`[本地实机已验证 / 待合入上游]`**，均可回退至基线行为：内核 boot-args 在下次引导生效，用户态环境变量在进程初始化时读取并缓存：
+所有 17 项内核 boot-args 与 5 项 `NativeMetal` 进程环境变量的上游基线、本地默认值、有效范围、解析位置与回退方式统一归口维护在 **[GPU_BOOT_ARGS_REFERENCE.md](../m2v/GPU_BOOT_ARGS_REFERENCE.md)**（§3–§6），本报告不再重复建表。
 
-### 4.1 内核 Boot-Args（`UniXNU-sheng` 与 `Adreno740`）
-
-| 参数名 | 状态 | 默认值 | 回退值 | 仓库与落点 | 作用说明 |
-| --- | --- | --- | --- | --- | --- |
-| `cpufreq-thermal-legacy` | `[本地实机已验证 / 待合入上游]` | `0` | `1` | `UniXNU-sheng` (`package/CpuFreqProbe.cpp`) | 恢复旧版 `over_any` 75%/50% CPU 温控策略并禁用新分域/停核策略 |
-| `cpufreq-e-shed` | `[本地实机已验证 / 待合入上游]` | `1` | `0` | `UniXNU-sheng` (`package/CpuFreqProbe.cpp`) | 启用 E 核优先退频与帧期效率拐点 `d0` 上限（`1344/1017.6/902.4 MHz`） |
-| `cpufreq-prime-frame-pct` | `[本地实机已验证 / 待合入上游]` | `100` | `60` | `UniXNU-sheng` (`package/CpuFreqProbe.cpp`) | 渲染帧期内 Prime X3（`d2`）非 Turbo 帧地板百分比 |
-| `cpufreq-d1-lmh-cap` | `[本地实机已验证 / 待合入上游]` | `2323`（MHz） | `0` | `UniXNU-sheng` (`package/CpuFreqProbe.cpp`) | 活跃渲染期间多核 Gold 负载/LMh 协同上限（`2323/2188.8/2054.4 MHz`） |
-| `edge-gold-lmh-shed` | `[本地实机已验证 / 待合入上游]` | `1` | `0` | `UniXNU-sheng` (`package/CpuFreqProbe.cpp`, `ThermalPolicy.h`) | CLPC WFI 停核模式：`1`=固定 Stage-1 `0xBFu`（默认），`2`=强制 `0x9Fu`，`3`=自适应 `0xBFu↔0x9Fu`，`0`=禁用（`0xFFu`） |
-| `cpufreq-d2-shed-turbo` | `[本地实机已验证 / 待合入上游]` | `0` | `0` | `UniXNU-sheng` (`package/CpuFreqProbe.cpp`) | 可选开启停核且无 LMh 限频时的 `d2` `3187.2 MHz` Turbo 尝试（默认关闭） |
-| `gpu-dcvs-display-top` | `[本地实机已验证 / 待合入上游]` | `0` | `1` | `UniXNU-sheng` (`package/GpuPowerProbe.cpp`) | `1` 恢复旧版 `displayBound` 无条件顶票 `680 MHz` |
-| `gpu-dcvs-active-min` | `[本地实机已验证 / 待合入上游]` | `3` | `6` | `UniXNU-sheng` (`package/GpuPowerProbe.cpp`) | 活跃期 GPU DCVS 最低 LUT 档位（旧版硬编码 `6`） |
-| `gpu-dcvs-thermal` | `[本地实机已验证 / 待合入上游]` | `1` | `0` | `UniXNU-sheng` (`package/GpuPowerProbe.cpp`) | 启用 ACK 风格 GPU 温控上限（88/92/96 °C 2 °C 迟滞 + PR #171 压力联动） |
-| `gpu-dcvs-span` | `[本地实机已验证 / 待合入上游]` | `3` | `1` | `UniXNU-sheng` (`package/GpuPowerProbe.cpp`) | GPU DCVS 平滑降档观察窗口长度（上游 `origin/main` 默认 `1`） |
-| `edge-prime-cpu` | `[本地实机已验证 / 待合入上游]` | `7` | `-1` | `UniXNU-sheng` (`patches/xnu-12377/sheng-edge-prime-cpu.patch`) | Prime 核编号（默认启用 CPU 7 渲染租约与 `WindowServer` 隔离；`-1` 关闭） |
-| `edge-gpu-render-boost` | `[本地实机已验证 / 待合入上游]` | `1` | `0` | `UniXNU-sheng` (`patches/xnu-12377/sheng-edge-prime-cpu.patch`) | 启用活跃 GPU 渲染线程 `TH_BUCKET_SHARE_FG` 交互性下限与 Prime 独占保护 |
-| `edge-ep-bg-keep` | `[本地实机已验证 / 待合入上游]` | `1` | `0` | `UniXNU-sheng` (`patches/xnu-12377/sheng-edge-prime-cpu.patch`) | 渲染期将 `UT`/`BG` 后台线程保留在 E 核（A510），减少对 `VDD_APC1` 的扰动 |
-| `edge-gold-spill-e` | `[本地实机已验证 / 待合入上游]` | `1` | `0` | `UniXNU-sheng` (`patches/xnu-12377/sheng-edge-prime-cpu.patch`) | WFI 停核激活且 Gold 过载时允许普通 `role==0` 任务向 A510 溢流 |
-| `gpu-impw-seed-skip` | `[本地实机已验证 / 待合入上游]` | `2` | `0` / `1` | `UniXNU/Adreno740` (`NativeAdrenoVm.cpp`) | 默认 `2` 对 RO+RW 跳过冗余提交前 `dc cvac`（保留 `WorkComplete` `dc civac`） |
-| `gpu-preempt-min-slice-us` | `[本地实机已验证 / 待合入上游]` | `1200` | `0` | `UniXNU/Adreno740` (`NativeAdrenoSubmit.cpp`) | Ring 1 最小执行时间片（µs，上限 4000；仅当 Ring 0 空闲时生效，`0` 下次引导回退基线） |
-| `gpu-import-rw-coherent` | `[本地实机已验证 / 待合入上游]` | `1` | `0` | `UniXNU/Adreno740` (`NativeAdrenoUserClient.cpp`) | 允许非合成器客户端按标志请求 WB-IS 一致性导入 |
-
-### 4.2 用户态环境变量（`UniXNU/NativeMetal`）
-
-| 环境变量 | 状态 | 默认行为 | 回退值 | 落点 | 作用说明 |
-| --- | --- | --- | --- | --- | --- |
-| `NM_V2_COHERENT_CLIENT_IOSURFACE` | `[本地实机已验证 / 待合入上游]` | 开启（非 `0`/`false`/`off`） | `0` | `rust/backend-xnu-adreno` | 非合成器客户端外部 IOSurface 请求 WB-IS RW 一致性导入 |
-| `NM_V2_SKIP_WC_IMPORT_MAINT` | `[本地实机已验证 / 待合入上游]` | 开启（非 `0`/`false`/`off`） | `0` | `rust/backend-xnu-adreno` | 探测经内核确认的 WC 非缓存导入并跳过冗余 CPU `dc cvac` |
-| `NM_V2_GL_ASYNC_COMMIT` | `[本地实机已验证 / 待合入上游]` | 关闭（默认内联提交） | `1` | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | `1` 恢复 OpenGL 客户端队列异步提交至后台线程 |
-| `NM_V2_GCD_COMPLETION` | `[本地实机已验证 / 待合入上游]` | 关闭（默认非 RT 专用执行器） | `1` | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | `1` 恢复通过 GCD 派发命令缓冲完成回调 |
-| `NM_V2_ZERO_FULL_DESC_SLICE` | `[本地实机已验证 / 待合入上游]` | 关闭（默认选择性清零） | `1` | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | `1` 恢复每次整段清零描述符切片 |
+- **生效时机**：内核 boot-args 在下次引导生效；用户态 `NM_V2_*` 环境变量在对应子系统首次初始化/读取时缓存（详见参数手册各条目解析规则）。
+- **单开关对照边界**：即便将 `gpu-dcvs-display-top=1`、`gpu-dcvs-active-min=6`、`gpu-dcvs-span=1` 全部设回旧值，R12 `GpuPowerProbe.cpp` 的升降档门限（连续忙 `32 ms` vs 旧 `50 ms`、需求裕量 `115%` vs `110%`、降档比例 `85%` vs `80%`）仍与上游存在差异；单项开关适用于同镜像隔离对照，严格上游基线对比须使用上游构建。
 
 ---
 
 ## 5. 安全边界与自动化验证清单
 
-1. **硬件与内核安全红线（全部保持原样、零削弱）**：
-   - Seatbelt 策略、TSENS 硬 trip、PMIC/电池保护、固件 LMh、PR #171 `ThermalLevel.{h,cpp}`（`108 °C` SoC / `52 °C` 电池 3 秒 `SLEEPING` 触发与 `IOPMrootDomain` 门控）全部原封不动；`pressure_level >= 3`（`TRAPPING`/`SLEEPING`）立即撤销停核恢复 `0xFFu` 并将 CPU/GPU 强制压至安全档位。
-   - `gEFloorKHz >= 768 MHz` 与 DDR 热保护 `<= 66%` 护栏经单调后置检查与稀疏 LUT 边界守卫强制执行。
-   - 共享 TCS 2 继续采用 `AppsSmmuLock` + 轮询完成机制，**未开启 `RSC_DRV_IRQ_ENABLE` bit 2**。
-   - `WindowServer`/`backboardd` 扫描输出与 `ownerUncached` 表面维持非一致性映射；跨 VM 导入对象在无锁完成维护期间施加提交隔离屏障。
-   - 全程仅通过 RAM `fastboot boot` 与只读 TWRP 日志采集验证，未触碰或刷写 UFS。
-2. **主机单测与实机长跑健康度**：
-   - 主机 ASan/UBSan 全部通过：`check-thermal-level-host.py`、`check-thermal-policy-host.py`（含 20k 并发 seqlock 压测）、`check-cpufreq-snapshot-host.py`（全部 14 场景，含 `e-headroom-policy: 169` 与 `gold-shed-policy: 144` 项校验）、`porting-record.py check`（18 项）、`Adreno740` 8/8 单测与 `NativeMetal` Rust 单测。
-   - R12 最终候选全周期（566 s 连续运行 5 个重负载基准场景）：`0` panic、`0` SError、`0` OODMEM、`0` `gpu_seatbelt_deny`、`0` `ThermalTrap`、`0` `kIOPMOverTemp`、`0` `watchdog`、`0` `guilty`、5 个稳态 MC 运行窗口内 `0` GPU hang 与 `0` 显示回退（`fb`）、`swap = 0.0 MiB`、电池温度稳定 `33.3 °C`。
+1. **设计保留与代码可核验保护**：
+   - **设计保留（未修改策略语义）**：Seatbelt 规则、TSENS 硬 trip、PMIC/电池保护、固件 LMh、共享 TCS 2 `AppsSmmuLock` + 轮询完成机制（不开启 `RSC_DRV_IRQ_ENABLE` bit 2）与 PR #171 `ThermalLevel.{h,cpp}` 原有触发逻辑均作为硬红线保留。
+   - **代码分支已核验**：`ThermalPolicy.h` 在 `pressure_level >= 3`（`TRAPPING`/`SLEEPING`）立即撤销核心降推荐返回 `0xFFu`；GPU `SLEEPING` 恒限 1 档（即使 `gpu-dcvs-thermal=0`）；`ThermalPolicy.h` 与 `CpuFreqProbe.cpp` 强制执行稀疏 LUT 下界守卫与单调温控后置上限；`NativeMetal` 将 `WindowServer`/`backboardd` 排除出 WB-IS 客户端导入；`Adreno740` 在 `retire_in_flight` 期间串行化并发 `submit()`。
+   - **测试流程约束**：全部 R1–R12 镜像均通过 RAM `fastboot boot` 启动、只读 TWRP 回收日志，测试期间未刷写 UFS。
+2. **主机单测与 R12 全周期观测结果**：
+   - **主机测试通过**：`check-thermal-level-host.py`（ASan/UBSan）、`check-thermal-policy-host.py`（ASan/UBSan + 20k 并发 seqlock 压测）、`check-cpufreq-snapshot-host.py`（ASan/UBSan，全部 14 场景含 `e-headroom-policy: 169` 与 `gold-shed-policy: 144` 项校验）、`porting-record.py check`（18 个结构化区域）、`Adreno740` 8/8 主机测试及 `NativeMetal` Rust 单元测试。
+   - **R12 实机 566 s 全会话观测**：`0` panic、`0` SError、`0` OODMEM、`0` `gpu_seatbelt_deny`、`0` `ThermalTrap`、`0` `kIOPMOverTemp`、`0` `watchdog`、`0` `guilty`、`swap = 0.0 MiB`、电池温度收尾 `33.3 °C`；5 个测试场景共采集 `64/64` 个有效 `cpufreq` 掩码样本均为 `0xBF`；在 5 个稳态 Minecraft 测量窗口内 `0` GPU hang 与 `0` 显示回退（`fb`）（仅在 `1524-cold` 退出至 `3K` 启动的切换间隙出现 1 次可恢复 `hangs=1`、`restarts=1, failed=0, guilty=0` 及 `3K` 启动瞬态 `fb=2`）。

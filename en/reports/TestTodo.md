@@ -94,17 +94,17 @@
 
 ---
 
-## 5. Minecraft On-Device Testing and Optimization (HMCL Offline Launch, Target 90–120 FPS)
+## 5. Minecraft Historical Acceptance (NativeGPU R11–R16, HMCL Offline Launch, Target 90–120 FPS)
 
-- **Progress status**: Completed R11–R16 optimization loop (sky-pitch 120 Hz pipeline ceiling verified at `110–115 FPS` with `0 > 16 ms` across `17,810` GPU jobs; dense-forest apples-to-apples `renderDistance=8` scaled `2.65×–3.0×` vs. R11c to `79–83.5 FPS` @ `1524×1016` and `50–54.5 FPS` @ Native 3K [R15], while dense-forest `renderDistance=8` remains below the `90–120 FPS` target due to JVM main-thread saturation)
-- **Verification**: Build: Pass; Unit: Pass (`cargo test --workspace` `103/103`, `pm4_a740_test` ASan/UBSan, `run_objc_tests.py` `-Werror` all green); Hardware: Pass (`sheng` R11–R16 multi-run `nm-interactive` benchmarks with visual screenshot verification)
-- **Key Engineering Milestones (R11 → R16)**:
+- **Progress status**: Completed NativeGPU R11–R16 optimization loop (sky-pitch 120 Hz pipeline ceiling verified at `110–115 FPS` with `0` jobs `> 16 ms` across `17,810` GPU jobs; as of R16, dense-forest apples-to-apples `renderDistance=8` scaled `2.65×–3.0×` vs. R11c to R16 `1524×1016` `79–83 FPS` [R15 `80.0–83.5 FPS`, `84` peak] and R15 Native 3K `50.0–51.0 FPS` [`54.5 FPS` peak], without reaching the `90–120 FPS` dense-forest target in that series; see follow-up note below)
+- **Verification**: Build: Pass; Unit: Pass (`cargo test --workspace` `103/103`, `pm4_a740_test` ASan/UBSan, `run_objc_tests.py` `-Werror` all green); Hardware: Pass (`sheng` NativeGPU R11–R16 multi-run `nm-interactive` benchmarks with visual screenshot verification)
+- **Key Engineering Milestones (NativeGPU R11 → R16)**:
   - **OpenGL-over-Metal Bringup (R11)**: `UniXNU-sheng@d5dc6ea` (`IOGLBundleName = AppleMetalOpenGLRenderer` on `AGXAccelerator`), `Adreno740@f85a890` (`IOAccelSurface` / `IOSurfaceSendRight` GL Drawable Broker), `NativeMetal@add7149` / `3d25737` / `43b7461` (`IOSurfaceIsInUse` deadlock fix, GLCoreIR/GLIR → AIR compilation, Y-flip/empty viewport and pluginData sizing compatibility).
-  - **CPU/GPU Hot-Path Optimization (R12 → R16)**:
+  - **CPU/GPU Hot-Path Optimization (NativeGPU R12 → R16)**:
     - `6de1a88`: GL drawable GMEM/WC tuning, reflected bindless dirtying, transient pooling.
     - `c229e9e`: Compute bindless optimization, async GL commit, batch retire, Managed NoCopy `cpu_tag`.
     - `02bc486`: Per-commit allocation removal, pure indexed draw batching, leaf-locked `didModifyRange:` fast path.
-    - `7ad5167` (R15): Userspace unmodified Managed NoCopy `make_gpu_visible` dcache-clean skip (**`96.3%` skip rate**), 64B bindless descriptor slices, single-lock compute bundle commit, per-CB adaptive local sub-bump arenas, and queue condvar waiter tracking.
+    - `7ad5167` (R15): Userspace unmodified Managed NoCopy `make_gpu_visible` dcache-clean skip (**`sskip` `96.3%` skip rate**), 64B bindless descriptor slices, single-lock compute bundle commit, per-CB adaptive local sub-bump arenas, and queue condvar waiter tracking.
     - `b264bf8` (R16): Restored GMEM CSR `reloc_offsets` via TLS scratch (eliminated R15 early-boot single fence hang), range-scoped `didModifyRange:` `dc cvac` (`make_gpu_visible_range`), `HazardTracker` `HeapRange` O(1) read-after-read + 2-slot MRU cache, zero-copy borrowed PM4 TLS emit, and zero-alloc lease-ancestor / GMEM TLS buffers.
 - **Measured Comparison (`sheng`, macOS 27.3 `26C5035r`, display-side `GopFramebuffer` `[mfb c2]` FPS, all screenshots visually verified clean, `0` `java nmv2-err`, `swap = 0.00M`)**:
 
@@ -115,10 +115,10 @@
   | Fabric+Sodium+Lithium Native 3K (`3048×1706`) | R15: dense forest; R16: sky-pitch | 19.14 FPS | **50.0–51.0 FPS** (**54.5 FPS** peak, `2.65×`, dense forest) | 60.0–62.0 FPS (sky-pitch, `th = 555`) | `0 > 100 ms`, `0` faults (R16 Run 4 `3k-qos` `slot 173 t=348s` hit 1 late preempt switch timeout recovery `fence=51319`, `guilty=0, failed=0`; `16,220/16,221` preempts overall) |
   | Vanilla `1.21.4` Native 3K (`3048×1706`) | Dense forest apples-to-apples | ~11–12 FPS | **22.0–24.0 FPS** (`2.0×`) | **22.0 FPS** flat plateau | `0 > 100 ms`, `0` hangs / `0` faults |
 
-- **Remaining Bottleneck Note**:
-  - Under dense forest `renderDistance=8` at `1524×1016`, **symbolicated R15 sampling** confirms **~50% of main-thread samples are spent in Java JIT / JVM game-thread execution (`Cortex-X3` saturated at `87%–98%`)**, while the NativeMetal + OpenGL + `GopFramebuffer` 120 Hz pipeline sustains **`110–115 FPS` (`0 > 16 ms` across `17,810` GPU jobs)** when not JVM-bound. Follow-up candidates to push dense-forest `renderDistance=8` past the `90–120 FPS` target include thermal budget reallocation, heterogeneous scheduling, JVM/game-side culling/tuning, submission packing, and GMEM/SYSMEM pass selection; see [../native-metal/SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md) for the full optimization roadmap and proposed switches.
+- **Bottleneck Note & Follow-Up Progress**:
+  - In symbolicated R15 sampling, roughly half of main-thread samples fell in JIT-generated game code or JVM execution paths, while the GPU and NativeMetal pipeline measured `110–115 FPS` under sky-pitch (`0` jobs `> 16 ms` across `17,810` GPU jobs). Subsequent Minecraft R1–R12 iterations verified per-domain thermal control, Prime X3 placement, CLPC WFI core derecommendation, and cache/submission optimizations on hardware; see [SHENG_MC120_OPTIMIZATION_REPORT.md](SHENG_MC120_OPTIMIZATION_REPORT.md) for measured results and [../native-metal/SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md) for remaining proposals toward sustained `≥118 FPS` and native 3K `≥90 FPS`.
 - **Tasks**:
   - [x] Stage and verify macOS ARM64 **HMCL**, Zulu 21 FX, offline `Minecraft 1.21.4` dual profiles (Vanilla / Fabric+Sodium+Lithium), and automated benchmark harness.
-  - [x] Land and host-verify `AppleMetalOpenGLRenderer` compatibility, Drawable Broker, and R11–R16 end-to-end performance optimizations.
+  - [x] Land and host-verify `AppleMetalOpenGLRenderer` compatibility, Drawable Broker, and NativeGPU R11–R16 end-to-end performance optimizations.
   - [x] After clearing the `195/195` ShaderCache gate, complete R11c → R16 dual-profile on-device testing, screenshot inspection, and memory/stability sign-off on `sheng` (R16-0 eliminated the early-boot hang with `0` hangs / `0` faults across boot + all 3 `1524×1016` runs / `48,647` jobs; R16 Run 4 `3k-qos` `slot 173 t=348s` saw 1 late preempt switch timeout recovered cleanly `guilty=0, failed=0`).
-- **Acceptance**: Offline HMCL launch runs stably in-world with visually clean rendering, zero crashes / SMMU faults, `110–115 FPS` (`0 > 16 ms` GPU job latency) verified on the sky-pitch 120 Hz pipeline ceiling, and `79–83.5 FPS` (`1524×1016`) / `50–54.5 FPS` (R15 Native 3K) in dense forest (`renderDistance=8`).
+- **Round Acceptance Outcome**: Offline HMCL launch ran stably in-world with visually clean rendering, zero crashes / SMMU faults, `110–115 FPS` (`0 > 16 ms` across `17,810` GPU jobs) on the sky-pitch 120 Hz pipeline ceiling, R16 `1524×1016` `79–83 FPS` (R15 `80.0–83.5 FPS`, `84` peak), and R15 Native 3K `50.0–51.0 FPS` avg (`54.5 FPS` peak) in dense forest (`renderDistance=8`).
