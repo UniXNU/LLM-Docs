@@ -2,18 +2,24 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/GPU_BOOT_ARGS_REFERENCE.md)
 
-本文档列出 `AdrenoMetal`、`Adreno740`、`GopFramebuffer` 与 `DarwinBoot` 提供的图形、显示与内存启动参数。所有默认开启的优化项均保留 `=0` 回退开关，用于在同一镜像上进行问题隔离与 A/B 对比。
+本文档汇总 `AdrenoMetal`、`Adreno740`、`GopFramebuffer`、`DarwinBoot`、`UniXNU-sheng`（CPU/GPU 调频温控与 XNU 调度补丁）提供的内核启动参数，以及 `UniXNU/NativeMetal` 的进程环境变量。各条目分别标明上游默认值、本地默认值与经验证的回退设置（不限于 `=0`）。
 
 > [!NOTE]
-> 标注 **`[待合入]`** 的参数或收紧后的默认值仅存在于集成开发分支（`CrossDarwin/*` `integrate/prs-2026-12-01` 或对应的上游 Draft PR），尚未合入 `UniXNU/*:main`。
+> 状态标记说明：
+> - 无状态标签：已合入 `UniXNU/*:main` 的现行参数。
+> - **`[待合入]`**：仅存在于集成开发分支（`CrossDarwin/*` `integrate/prs-2026-12-01` 或关联上游 Draft PR），尚未合入 `UniXNU/*:main`。
+> - **`[本地实机已验证 / 待合入上游]`**：原为 `sheng` Minecraft R1–R12 四仓本地提交中实现并实机验证的条目，现已随 `Adreno740#37`、`UniXNU-sheng#171/#177`、`NativeMetal#69/#70` 与 `UniXNU#351` 合入 `UniXNU/*:main`（最终合并 SHA 见 [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md) §1）。
+> - **`[提案 / 待实现]`**：路线图设计提案，尚未实现解析器。
 
 ## 1. 传递方式
 
-通过内核 `boot-args` 传入参数，多个参数以空格分隔。示例：
+内核参数通过 `boot-args` 以空格分隔传入，并在**下次引导**生效；用户态环境变量按进程传入，并在对应子系统初始化或首次读取时缓存。历史 `m2v` 多参数语法示例（不代表 Minecraft 推荐配置）：
 
 ```text
 gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 ```
+
+Minecraft R12 实机使用的完整内核参数配置见 [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)。
 
 ## 2. `AdrenoMetal` / `metal2vulkan` / Turnip 参数
 
@@ -77,12 +83,15 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 | --- | --- | --- |
 | `gpu-maint-scoped=0` | `1`（开启） | 关闭按提交清单局部缓存维护（回退全表） |
 | `gpu-maint-all=1` | `0`（关闭） | 强制全表缓存维护，同时禁用 `gpu-maint-scoped` 与 `gpu-impw-seed-skip` |
-| `gpu-impw-seed-skip=0..2` | `1` | 控制已导入表面提交期 CPU 缓存刷写跳过策略：`0` 关闭，`1` 跳过合格只读提交的 `WorkSubmit` clean，`2` 进一步扩展到合格写入提交（所有模式均保留 `WorkComplete` `dc civac`） |
-| `gpu-import-coherent-exp=0..3` | `0`（关闭）`[待合入]` | `[待合入]` N3 实验开关：`1` 仅影子审计，`2` 保留非一致 PTE 并对合格单属主非扫描写入提交跳过冗余 `WorkSubmit` clean，`3` 为 WB-IS 预留入口（在跨 VM 与显示所有权可撤销前仍保持写入导入非一致并沿用模式 2 维护策略；`[walk]` 页表 clean 保持开启） |
+| `gpu-impw-seed-skip=0..2` | 上游 `1`；R12 本地 `2` `[本地实机已验证 / 待合入上游]` | 控制已导入表面提交期 CPU 缓存刷写跳过策略（要求匹配 `cpu_tag` 且覆盖页范围；所有模式均保留 `WorkComplete` `dc civac`）：`1` 恢复仅对合格只读条目跳过，`0` 完全禁用，`2` 扩展到合格写入条目（本地无效值回落 `2`；解析位置：`NativeAdrenoVm.cpp`） |
+| `gpu-import-coherent-exp=0..3` | `0`（关闭）`[待合入]` | `[待合入]` N3 实验开关（集成分支）：`1` 仅影子审计，`2` 保留非一致 PTE 并对合格单属主非扫描写入提交跳过冗余 `WorkSubmit` clean，`3` 为 WB-IS 预留入口（在跨 VM 与显示所有权可撤销前仍保持写入导入非一致并沿用模式 2 维护策略；`[walk]` 页表 clean 保持开启） |
+| `gpu-import-rw-coherent=0\|1` | 上游无此参数；R12 本地 `1` `[本地实机已验证 / 待合入上游]` | `[本地实机已验证 / 待合入上游]` 允许非合成器客户端按标志请求 WB-IS RW 一致性导入（非零归一为 `1`，单个对象仍需通过资格检查，排除合成器扫描输出与 `ownerUncached`；设 `0` 下次引导关闭；解析位置：`NativeAdrenoUserClient.cpp`） |
+| `gpu-preempt-min-slice-us=N` | 上游无此参数；R12 本地 `1200`（`0..4000`）`[本地实机已验证 / 待合入上游]` | `[本地实机已验证 / 待合入上游]` Ring 1 最小执行时间片（µs，上限 `4000`；仅在 Ring 0 无排队作业时生效；设 `0` 下次引导恢复 Ring 0 立即抢占；解析位置：`NativeAdrenoSubmit.cpp`） |
 | `gpu-status-page=0` | 开启 | 关闭只读共享 fence/status 页（回退 `GetStatus` 陷入） |
 | `gpu-fence-wake=0` | 开启 | 关闭硬件中断驱动 fence 唤醒 |
 | `gpu-pool=0` | `1`（开启） | 关闭内核内存池复用 |
-| `gpu-dcvs-min=N` | 按板级配置 | 设定最低 GPU OPP 档位；SM8550-AB `gpu-dcvs-min=8` 对应 `680 MHz` |
+
+> 注：`gpu-dcvs-min` 由 `UniXNU-sheng/package/GpuPowerProbe.cpp` 解析，已统一归入 §5。
 
 ## 4. `GopFramebuffer`、`DarwinBoot` 与内存参数
 
@@ -97,7 +106,10 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 | `early-retire=0` | `1`（开启） | 关闭提前退休路径 |
 | `ca-triple-buffer=1` | 板级默认（`UniXNU-sheng/board.toml`） | 开启 CoreAnimation `CAMetalLayer` 三缓冲模式，避免 120 Hz 显示队列三帧卡死（参见 [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)） |
 | `ca-free-wakeup=1` | 板级默认（`UniXNU-sheng/board.toml`） | 在可用缓冲区释放时及时唤醒 CoreAnimation 提交等待方（参见 [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)） |
-| `edge-prime-cpu=N` | `-1`（关闭） | 绑定 Edge/高优先调度主核（`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`；SM8550-AB `sheng` 实测使用 `edge-prime-cpu=7` 对应 Cortex-X3，见 [../reports/TestTodo.md](../reports/TestTodo.md)） |
+| `edge-prime-cpu=N` | 上游 `-1`（关闭，历史 R16 显式传 `7`）；R12 本地 `7` `[本地实机已验证 / 待合入上游]` | 绑定 Edge/高优先调度主核（`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`；R12 本地默认 `7` 启用 CPU 7 渲染租约与 `WindowServer` 隔离，设 `-1` 下次引导关闭） |
+| `edge-gpu-render-boost=0\|1` | 上游无此参数；R12 本地 `1` `[本地实机已验证 / 待合入上游]` | `[本地实机已验证 / 待合入上游]` 启用活跃 GPU 渲染线程 `TH_BUCKET_SHARE_FG` 交互性下限与 Prime 保留（设 `0` 关闭；`sheng-edge-prime-cpu.patch`） |
+| `edge-ep-bg-keep=0\|1` | 上游无此参数；R12 本地 `1` `[本地实机已验证 / 待合入上游]` | `[本地实机已验证 / 待合入上游]` 活跃 GPU 渲染期将 `UT`/`BG` 后台线程保留在 E 核（A510）（设 `0` 关闭；`sheng-edge-prime-cpu.patch`） |
+| `edge-gold-spill-e=0\|1` | 上游无此参数；R12 本地 `1` `[本地实机已验证 / 待合入上游]` | `[本地实机已验证 / 待合入上游]` WFI 降推荐激活且 Gold 过载时允许普通 `role==0` 任务向 A510 溢流（设 `0` 关闭；`sheng-edge-prime-cpu.patch`） |
 | `edge-pe-spill=1` | `0`（关闭） | 开启 Edge P/E 集群溢出调度策略（`UniXNU-sheng/patches/xnu-12377/zzzzzzzzzzz-sheng-edge-matrix.patch`，见 [../reports/TestTodo.md](../reports/TestTodo.md)） |
 | `payload-disk-outside=0` | 开启 | 禁止 `DarwinBoot` 将 `DARWIN_INPUT_PAYLOAD_DISK` 移至低窗口之外 |
 | `outside-bs=0` | 开启 `[待合入]` | `[待合入]` 禁止 `DarwinBoot` 回收低窗口外 `BsCode`/`BsData`/`Loader` 区间 |
@@ -107,7 +119,38 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 | `wifi-dma-mib=N` | `96`（`48..128`）`[待合入]` | `[待合入]` 调整 WCN7850 Wi-Fi DMA 窗口大小（上游默认 `128`；传 `128` 回退旧值） |
 | `diag-keep-staging=1` | `0`（关闭）`[待合入]` | `[待合入]` 诊断导出完成后保留约 `48–50 MiB` 暂存缓冲（集成分支默认成功后释放） |
 
-## 5. 观测与诊断参数
+## 5. `UniXNU-sheng` CPU / GPU 调频与温控参数（`[本地实机已验证 / 待合入上游]`）
+
+SM8550-AB `GpuPowerProbe.cpp` 的 GPU OPP 档位表 `kGpuMHz[9]` 中，有效档位 `1..8` 对应 **`220, 295, 348, 401, 475, 550, 615, 680 MHz`**（索引 `0` 为表项 `0`，不是 `gpu-dcvs-min` 或 `gpu-dcvs-active-min` 的有效下限）。
+
+| 启动参数 | 上游 `origin/main` | R12 本地默认（范围） | 单项回退 / 禁用 | 解析位置 | 作用说明 |
+| --- | --- | --- | --- | --- | --- |
+| `gpu-dcvs-min=N` | 源码默认 `3`（板级或测试可显式设 `8`） | `3`（`1..8`，`348 MHz`） | 按需显式设档位（如 `8` 对应 `680 MHz`） | `package/GpuPowerProbe.cpp` | 设定最低 GPU OPP 档位（受热上限约束） |
+| `gpu-dcvs-active-min=N` | 无此参数（硬编码活动档 `max(floor, 6)`） | `3`（`1..8`，有效下限 `max(floor, activeMin)`） | `6`（`550 MHz`，模拟原硬编码活动档） | `package/GpuPowerProbe.cpp` | 设定活跃期 GPU DCVS 最低档位 |
+| `gpu-dcvs-display-top=0\|1` | 无此参数（条件式默认顶票开启） | `0`（关闭） | `1`（恢复条件式显示顶票） | `package/GpuPowerProbe.cpp` | `1` 在满足 `sumBusy/sumNs >= 3%` 且 `dispAgeNs <= 250 ms` 时投顶档 `680 MHz` |
+| `gpu-dcvs-thermal=0\|1` | 无此参数 | `1`（开启） | `0`（关闭渐进曲线与 `TRAPPING` 4 档限制；`SLEEPING` 恒限 1 档仍保留） | `package/GpuPowerProbe.cpp` | 启用 GPU 温控上限（`88/92/96 °C` 配 `2 °C` 迟滞限 7/6/4 档 + `TRAPPING` 4 档），严格后置于 floor/touch/wake |
+| `gpu-dcvs-span=N` | `1` | `3`（`1..8` 采样窗口，每轮名义 16 ms） | `1` | `package/GpuPowerProbe.cpp` | 参与多窗口负载估计与升降档决策的窗口跨度 |
+| `cpufreq-thermal-legacy=0\|1` | 无此参数（仅旧策略） | `0`（关闭） | `1`（切换旧 `over_any` 75%/50% 策略并禁用新分域/降推荐；注意本地默认 `cpufreq-boost-max-c` 仍为 `95`） | `package/CpuFreqProbe.cpp` | 启用旧版 CPU 温控分支（`boostResumeC` 差值回退 `7 °C`） |
+| `cpufreq-e-shed=0\|1` | 无此参数 | `1`（开启） | `0` | `package/CpuFreqProbe.cpp` | 启用 E 核优先退频与 `(framing \|\| gold_shed) && d2_busy_pm >= 500` 下的 `d0` 效率拐点上限（`1344/1017.6/902.4 MHz`） |
+| `cpufreq-prime-frame-pct=N` | 无此参数（与 `framePct=60` 共用） | `100`（`0..100`） | `60` | `package/CpuFreqProbe.cpp` | 渲染帧期内 Prime X3（`d2`）非 Turbo 帧地板百分比 |
+| `cpufreq-d1-lmh-cap=N` | 无此参数 | 省略默认 `2323200 kHz`（显式非零按 `2188..2803` MHz 钳位并存为 `MHz×1000+999`） | `0`（禁用 `d1` 协同上限） | `package/CpuFreqProbe.cpp` | 活跃渲染且 `d2_busy_pm >= 500` 时多核 Gold / `d2` 受限协同上限（`2323.2 / 2188.8 / 2054.4 MHz`） |
+| `edge-gold-lmh-shed=0..3` | 无此参数 | `1`（`>3` 钳位至 `3`） | `0`（禁用，恒返 `0xFFu`） | `package/CpuFreqProbe.cpp`、`ThermalPolicy.h` | 就绪、渲染活跃、`d2_busy_pm >= 500` 且 `(d2_clipped \|\| d1_hot_cores >= 3)` 时降低核心推荐度：`1`=固定 `0xBFu`（停 `cpu6`），`2`=固定 `0x9Fu`（停 `cpu5–6`），`3`=自适应 `0xBFu↔0x9Fu`；`pressure_level >= 3` 立即恢复 `0xFFu` |
+| `cpufreq-d2-shed-turbo=0\|1` | 无此参数 | `0`（关闭） | `0`（关闭实验） | `package/CpuFreqProbe.cpp` | 可选允许在降推荐且无 `d2` 限频时尝试 `d2` `3187.2 MHz` Turbo |
+
+> [!NOTE]
+> 即使将 `gpu-dcvs-display-top=1`、`gpu-dcvs-active-min=6` 与 `gpu-dcvs-span=1` 同时设回旧值，R12 `GpuPowerProbe.cpp` 的升降档门限（连续忙 `32 ms` vs 旧 `50 ms`、需求裕量 `115%` vs `110%`、降档比例 `85%` vs `80%`）仍与上游不同；单项开关仅用于同镜像隔离对照，严格旧策略对比须固定上游构建。
+
+## 6. `UniXNU/NativeMetal` 进程环境变量（`[本地实机已验证 / 待合入上游]`）
+
+| 环境变量 | 默认行为 | 回退 / 覆盖规则 | 缓存与生效时机 | 解析位置 | 作用说明 |
+| --- | --- | --- | --- | --- | --- |
+| `NM_V2_COHERENT_CLIENT_IOSURFACE` | 非合成器进程默认开启 | 设为 `0` / `false` / `FALSE` / `off` / `OFF` 关闭（忽略首尾空白） | `OnceLock` 首次检查时缓存 | `rust/backend-xnu-adreno/src/lib.rs` | 允许非合成器客户端外部 IOSurface 请求 WB-IS RW 一致性导入（`WindowServer`/`backboardd` 强制关闭） |
+| `NM_V2_SKIP_WC_IMPORT_MAINT` | 默认开启 | 设为 `0` / `false` / `FALSE` / `off` / `OFF` 关闭（忽略首尾空白） | `OnceLock` 首次检查时缓存 | `rust/backend-xnu-adreno/src/lib.rs` | 探测经内核 `NativeAdrenoMapFlagRequireUncached` 确认的 WC/NC 导入并跳过冗余提交侧 `dc cvac` |
+| `NM_V2_GL_ASYNC_COMMIT` | 默认关闭（合格 GL CB 内联提交） | 首字符为 `1` 时恢复 GL 异步提交 | 静态局部变量首次调用时缓存 | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | 合格 OpenGL 命令缓冲内联提交（含 waits/segments/shadow work 的 CB 仍安全回退 `_submitQueue`） |
+| `NM_V2_GCD_COMPLETION` | 默认关闭（非 RT 分支创建专用执行器） | 首字符为 `1` 时跳过创建非 RT 专用执行器，回退 GCD `_completionQueue` | 在非 RT 队列初始化分支读取（不覆盖 RT 执行器路径） | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | 控制非 RT 队列的命令缓冲完成回调派发路径 |
+| `NM_V2_ZERO_FULL_DESC_SLICE` | 默认关闭（选择性清零） | 未设、空串或首字符 `0` 为假；其余非空首字符为真（如 `1`，注意字符串 `false` 首字符亦判真） | 静态局部变量首次调用时缓存 | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | 开启后恢复每次整段清零描述符切片 |
+
+## 7. 观测与诊断参数
 
 以下参数默认关闭，仅用于性能剖析或故障复现：
 
@@ -120,3 +163,7 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 | `m2v-cpu-prof=1` | 开启单帧 CPU 录制分段剖析 |
 | `diag=1` | 开启整栈诊断遥测与导出（引入额外开销，不用于正式帧率测量） |
 | `gpu-trace=1` | 开启 GPU 追踪并设置 `SHENG_GPU_TRACE`（引入额外开销，不用于正式帧率测量） |
+
+## 8. 持续 120 FPS 路线剩余拟议开关（`[提案 / 待实现]`）
+
+面向持续 `≥118 FPS` 与原生 3K `≥90 FPS` 的 15 项尚未实现的路线图拟议开关统一维护在 [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md#13-ack--qti-机制融合与拟议开关总表) §1.3，待实现并进入集成验证后合入本手册。

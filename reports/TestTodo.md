@@ -94,13 +94,13 @@
 
 ---
 
-## 5. Minecraft 实机游戏测试与优化（HMCL 离线启动，目标 90–120 FPS）
+## 5. Minecraft 历史验收（NativeGPU R11–R16，HMCL 离线启动，目标 90–120 FPS）
 
-- **进度状态**：已完成 R11–R16 完整优化闭环（天际仰角 120 Hz 管线天花板实测 `110–115 FPS` 且 `17,810` 次 GPU 作业均 `< 16 ms`；稠密森林同视角 `renderDistance=8` 较 R11c 提升 `2.65×–3.0×` 至 `79–83.5 FPS` @ `1524×1016`、`50–54.5 FPS` @ 原生 3K [R15]，尚未在稠密森林 `renderDistance=8` 视角下触及 90–120 FPS 目标）
-- **验证结果**：构建：通过；单测：通过（`cargo test --workspace` `103/103`、`pm4_a740_test` ASan/UBSan、`run_objc_tests.py` `-Werror` 全绿）；实机：通过（`sheng` R11–R16 多轮 `nm-interactive` 实机测量与目视截屏校验）
-- **关键工程突破（R11 → R16）**：
+- **进度状态**：已完成 NativeGPU R11–R16 阶段优化闭环（天际仰角 120 Hz 管线天花板实测 `110–115 FPS`，`17,810` 次 GPU 作业中超过 `16 ms` 的计数为 `0`；截至 R16，同视角 `renderDistance=8` 稠密森林较 R11c 提升 `2.65×–3.0×` 至 R16 `1524×1016` `79–83 FPS` [R15 `80.0–83.5 FPS`、峰值 `84`]、R15 原生 3K `50.0–51.0 FPS` [峰值 `54.5 FPS`]，该轮尚未在稠密森林视角触及 90–120 FPS 目标；后续独立迭代进展见下文）
+- **验证结果**：构建：通过；单测：通过（`cargo test --workspace` `103/103`、`pm4_a740_test` ASan/UBSan、`run_objc_tests.py` `-Werror` 全绿）；实机：通过（`sheng` NativeGPU R11–R16 多轮 `nm-interactive` 实机测量与目视截屏校验）
+- **关键工程突破（NativeGPU R11 → R16）**：
   - **OpenGL-over-Metal 实机打通（R11）**：`UniXNU-sheng@d5dc6ea`（`AGXAccelerator` 广播 `IOGLBundleName = AppleMetalOpenGLRenderer`）、`Adreno740@f85a890`（`IOAccelSurface` / `IOSurfaceSendRight` GL Drawable Broker）、`NativeMetal@add7149` / `3d25737` / `43b7461`（解决 `IOSurfaceIsInUse` 死锁、GLCoreIR/GLIR → AIR 编译、Y-flip/空视口与插件数据尺寸兼容）。
-  - **CPU/GPU 热路径深度压降（R12 → R16）**：
+  - **CPU/GPU 热路径深度压降（NativeGPU R12 → R16）**：
     - `6de1a88`：GL Drawable GMEM/WC 优化、反射驱动 bindless 脏标记与瞬态池化。
     - `c229e9e`：Compute bindless 优化、异步 GL 提交、批量回收与 Managed NoCopy `cpu_tag`。
     - `02bc486`：消除每提交堆分配、纯索引绘制合批与叶锁 `didModifyRange:` 快路径。
@@ -115,10 +115,10 @@
   | Fabric+Sodium+Lithium 原生 3K（`3048×1706`） | R15 为稠密森林同视角；R16 为天际仰角 | 19.14 FPS | **50.0–51.0 FPS**（峰值 **54.5 FPS**，`2.65×`，稠密森林） | 60.0–62.0 FPS（天际仰角，`th = 555`） | `0 > 100 ms`，`0` fault（R16 Run 4 `3k-qos` `slot 173 t=348s` 出现 1 次抢占切换超时恢复 `fence=51319`, `guilty=0, failed=0`，全程 `16,220/16,221` 抢占） |
   | Vanilla `1.21.4` 原生 3K（`3048×1706`） | 稠密森林同视角 | ~11–12 FPS | **22.0–24.0 FPS**（`2.0×`） | **22.0 FPS** 稳定平台 | `0 > 100 ms`，`0` hang / `0` fault |
 
-- **瓶颈说明（如实记录）**：
-  - 在 `1524×1016` 稠密森林 `renderDistance=8` 下，**R15 符号化采样**确认 **~50% 主线程采样占比位于 Java JIT / JVM 游戏主线程（`Cortex-X3` 已拉满 `87%–98%`）**，GPU 与 NativeMetal 提交链路已在天际仰角下实证可稳定推送 **`110–115 FPS`（`17,810` 次 GPU 作业 `0 > 16 ms`）**。后续若要在稠密森林 `renderDistance=8` 视角继续突破 `90–120 FPS` 目标，收益重心在游戏侧视距/实体剔除调优或 OpenGL-over-Metal 上层批处理减少 JNI/驱动往返次数。
+- **瓶颈说明与后续进展**：
+  - 在 R15 符号化采样中，约一半主线程采样位于 Java JIT 生成的游戏代码或 JVM 执行路径；GPU 与 NativeMetal 管线在天际仰角已测得 `110–115 FPS`（`17,810` 次 GPU 作业中超过 `16 ms` 的计数为 `0`）。后续 Minecraft R1–R12 专项迭代已实测分域温控、Prime X3 放置、CLPC WFI 核心降推荐与缓存提交路径优化，实机结果见 [SHENG_MC120_OPTIMIZATION_REPORT.md](SHENG_MC120_OPTIMIZATION_REPORT.md)；面向持续 `≥118 FPS` 与原生 3K `≥90 FPS` 的剩余提案见 [../native-metal/SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md)。
 - **任务清单**：
   - [x] 备齐 macOS ARM64 版 **HMCL**、Zulu 21 FX、离线 `Minecraft 1.21.4` 双配置（Vanilla / Fabric+Sodium+Lithium）与自动化基准脚本。
-  - [x] 合入 `AppleMetalOpenGLRenderer` 兼容性、Drawable Broker 与 R11–R16 全链路性能优化并通过全部主机测试。
+  - [x] 合入 `AppleMetalOpenGLRenderer` 兼容性、Drawable Broker 与 NativeGPU R11–R16 全链路性能优化并通过全部主机测试。
   - [x] 通过 `195/195` ShaderCache 硬门禁后，在 `sheng` 实机完成 R11c → R16 多轮双配置实机评测、截屏视觉核验与内存/稳定度验收（R16-0 彻底消除早期启动 hang，启动及全部 3 轮 `1524×1016` 共 `48,647` 作业零 hang/零 fault；R16 Run 4 `3k-qos` `slot 173 t=348s` 仅 1 次抢占切换超时无损恢复 `guilty=0, failed=0`）。
-- **验收标准**：HMCL 离线启动进图稳定运行，画面目视无异常、0 崩溃 / 0 SMMU fault；天际仰角 120 Hz 管线天花板实证 `110–115 FPS`（GPU 作业 `0 > 16 ms`），稠密森林 `renderDistance=8` 实景达 `79–83.5 FPS`（`1524×1016`）与 `50–54.5 FPS`（R15 原生 3K）。
+- **本轮验收结果**：HMCL 离线启动进图稳定运行，画面目视无异常、0 崩溃 / 0 SMMU fault；天际仰角 120 Hz 管线天花板实证 `110–115 FPS`（`17,810` 次 GPU 作业中 `0 > 16 ms`），稠密森林 `renderDistance=8` 实景达 R16 `1524×1016` `79–83 FPS`（R15 `80.0–83.5 FPS`、峰值 `84`）与 R15 原生 3K 平均 `50.0–51.0 FPS`（峰值 `54.5 FPS`）。

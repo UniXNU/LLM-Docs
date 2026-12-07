@@ -10,9 +10,9 @@
 
 - `m2v` 当前进度与待验证项：[m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)
 - 架构约束、优化路线与已暂缓方案：[m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)、[m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)
-- 启动参数与回退开关：[m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
+- 启动参数、进程环境变量与回退设置：[m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
 - 开发、排障与审查要点：[m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)
-- 原生驱动进度、方案与接口契约：[native-metal/README.md](native-metal/README.md)、[native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)
+- 原生驱动进度、方案、接口契约与本地实测入口：[native-metal/README.md](native-metal/README.md)、[native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)、[reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)
 
 命中相似记录时，先核对适用仓库提交 SHA、设备型号、系统版本和测试条件。若基线已变化需要重测或改用不同方案，在新记录中说明与旧结论的差异。
 
@@ -32,14 +32,14 @@
 
 ## 3. 文件职责与更新位置
 
-保持单一事实来源：当前启动参数以 `m2v/GPU_BOOT_ARGS_REFERENCE.md` 为准，`m2v` 当前进度以 `m2v/TODO_TRACKER.md` 为准，`native-metal` 当前进度以 `native-metal/TODO_TRACKER.md` 与 `native-metal/README.md` 为准。其他页面优先使用相对链接引用，不复制多份同步维护的表。仓库根目录与各子目录下的中文文档在 `en/` 下保有同路径英文镜像，新增或修改文档时同步维护中英文两版及顶部语言切换链接。
+保持单一事实来源：当前启动参数与 `NativeMetal` 进程环境变量以 `m2v/GPU_BOOT_ARGS_REFERENCE.md` 为准，`m2v` 当前进度以 `m2v/TODO_TRACKER.md` 为准，`native-metal` 当前进度以 `native-metal/TODO_TRACKER.md` 与 `native-metal/README.md` 为准。其他页面优先使用相对链接引用，不复制多份同步维护的表。仓库根目录与各子目录下的中文文档在 `en/` 下保有同路径英文镜像，新增或修改文档时同步维护中英文两版及顶部语言切换链接。
 
 | 文件 | 职责与更新时机 |
 | --- | --- |
 | `README.md`（`en/README.md`） | 目录索引与规范入口；新增、重命名或删除文档时同步更新 |
 | `CONTRIBUTING.md`（`en/CONTRIBUTING.md`） | 开发进度更新、PR `Draft` 门禁与文档维护规范 |
 | `m2v/TODO_TRACKER.md` | `m2v` 路线当前里程碑状态、阻塞项与待验证项；保留简短结论并链接详细依据 |
-| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | 启动参数增删改、默认值、作用、解析位置与 `=0` 回退开关；未合并改动须标明待合并，不覆盖现行默认行为 |
+| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | 内核启动参数与进程环境变量的解析位置、上游默认、本地默认、有效范围及经验证的回退设置；未合并改动须标明状态，不覆盖上游现行默认行为 |
 | `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` | `m2v` 架构设计、阶段门禁、优化路线与已证伪/暂缓的方案边界 |
 | `m2v/NATIVE_HOTPATH_ROADMAP.md` | `m2v` 链路高 ROI 渐进原生化（N0–N4）架构契约、并行轨道与验收门禁 |
 | `m2v/GPU_DEVELOPMENT_GUIDE.md` | 可复用的性能分析、构建/单测方法、高频审查缺陷、多仓合并顺序与故障排查表 |
@@ -51,7 +51,9 @@
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | 原生 Metal Bundle 发现、签名、SPI、内核 ABI 与编译链接契约 |
 | `native-metal/M2V_REFERENCE_BASELINE.md` | `m2v` 实测性能、内存/BO、应用兼容性与 120 Hz 避坑参考基线（NativeGPU 对照用） |
 | `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | 原生驱动阶段性点亮与实机性能报告快照 |
-| `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU 实机测试与优化总验收清单与实测结论 |
+| `native-metal/SHENG_120FPS_ROADMAP.md` | `sheng` Minecraft 持续 `≥118 FPS`、原生 3K `≥90 FPS` 的剩余提案、独立原型与验收条件 |
+| `reports/SHENG_MC120_OPTIMIZATION_REPORT.md` | `sheng` Minecraft R1–R12 本地实机优化报告、四仓提交、逐轮对照与负结果（待合入上游） |
+| `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU R1–R16 实机快照、优化清单与验收结论 |
 | `reports/2PRs_TodoList.md` | 本地整合 28 PR 的逐组主机自检、实机测试与上游合并核对清单 |
 
 ## 4. 状态与验证证据分开记录
@@ -66,7 +68,8 @@
 
 记录结论时遵守以下要求：
 
-- 明确区分推断与实测。未读源码、未跑测试或未上机验证的项如实标明；源码审查、构建通过或单测通过不得写成实机通过。
+- 明确区分推断与实测。未读源码、未跑测试或未上机验证的项如实标明；源码审查、构建通过或单测通过不得写成实机通过。源码结论引用固定提交及仓库相对位置；实测结论引用脱敏运行摘要和测量窗口；未记录字段写 `未记录`。
+- 区分三类对外状态展示：**已合入上游**（附目标分支与完整合并 SHA）、**本地实机已验证 / 待合入上游**（分别列明合入状态与实机验证对象）、**提案 / 待实现**（仅记录设计与晋级门槛，不写成已有运行时开关）。
 - 性能与兼容性数据附适用范围：设备型号、系统版本、相关仓库与提交 SHA、关键启动参数、测试场景和指标定义（如 `GopFramebuffer` `CTL_FLUSH` 显示端确认帧率与 P50/P95/P99、视觉核验结果、Wired/swap 占用）。缺失字段标 `未记录`。
 - 涉及多仓联动时，逐仓列出 `组织/仓库`、PR 链接、合并状态（未合并标 `待合并` 或记录 PR head SHA，合并后回填合并 commit SHA）以及尚缺的合并或验证步骤。
 - 出现影响该结论的代码或依赖变更、跨仓 ABI/协议变更、启动参数或默认值变更、系统版本或硬件变更、测试方法变更，或出现相反实测证据时，保留历史基线并标注 `当前版本待验证`；重新核验后写明替代提交或新报告链接。
@@ -99,7 +102,7 @@
 
 - 进度状态：待处理 / 进行中 / 待合并 / 阻塞 / 已合并 / 已完成
 - 验证结果：构建：通过 / 失败 / 未验证；单测：通过 / 失败 / 未验证；实机：通过 / 失败 / 未验证
-- 适用基线：组织/仓库 与完整提交 SHA（或 PR 链接）、设备 / 系统版本、关键 boot-args
+- 适用基线：组织/仓库、审计时上游 SHA 与本地 HEAD 完整提交 SHA（或 PR 链接）、设备 / 系统版本、关键 boot-args
 - 结果：已观察到的现象与指标；尚未验证的范围
 - 依据：代码 PR、合并提交、测试输出或报告相对链接
 - 已尝试（可选）：方法、观测结果、边界及值得重测的条件
@@ -122,5 +125,5 @@
 1. **PR `Draft` 门禁合规**：未经 Agent 或人类开发者完成与改动范围匹配的自行测试并通过前，PR 保持 `Draft`，未转为 `Ready for Review`。
 2. **状态与证据一致**：进度状态与分项验证结果分开标明，未把设计推断、构建通过或单测通过写成实机通过。
 3. **PR 与跨仓互链完整**：GPU 代码 PR 与 `LLM-Docs` PR 已互链；跨仓依赖逐仓标明状态，代码合并后已回填实际合并 SHA。
-4. **联动文件与双语镜像同步**：新增/修改启动参数已同步 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，新增或改名文档已同步 `README.md`，中文原路径与 `en/` 英文镜像保持一致。
+4. **联动文件与双语镜像同步**：新增、修改或**改变默认值**（含既有参数与进程环境变量）已同步 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，新增或改名文档已同步 `README.md`，中文原路径与 `en/` 英文镜像保持一致。
 5. **链接与脱敏通过**：仓库内相对链接有效，命令可直接执行，无本机路径、设备序列号、凭据或无关工具标识泄漏。
