@@ -116,7 +116,7 @@
 
 ### 2026-12-07：`sheng` Minecraft R1–R12 全栈优化与实机验证（本地实机已验证 / 待合入上游）
 
-- 进度状态：待合并（`Pending Merge`，本地 4 仓已提交未推送：`UniXNU/UniXNU-sheng` `98278fe09f5ed0dcd43d87d0dbd2295a09fe95d9`、`UniXNU/NativeMetal` `1d87a67c4b7fa12ec9bb98e7e7754e583a7fa936`、`UniXNU/Adreno740` `a7bcaaaeb4b3b303305f04f02392b447d12acd0e`、`UniXNU/UniXNU` `7d34bf1f109df9811a1a2bbe498d731b01f2f966`；完整逐轮数据、基线对比与负结果见 [../reports/SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)）。
+- 进度状态：待合并（`Pending Merge`，本地 4 仓已提交未推送：`UniXNU/UniXNU-sheng` `57cb6e4540e7564994ede0c128c364debf15afde`、`UniXNU/NativeMetal` `1d87a67c4b7fa12ec9bb98e7e7754e583a7fa936`、`UniXNU/Adreno740` `a7bcaaaeb4b3b303305f04f02392b447d12acd0e`、`UniXNU/UniXNU` `6af3612fe7afcd4e059439d92f515d174a859d06`；完整逐轮数据、基线对比与负结果见 [../reports/SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)）。
 - 验证结果：构建：通过；单测：通过（主机 ASan/UBSan + `Adreno740` 8/8 单测 + `NativeMetal` Rust 单测 + `porting-record.py check`）；实机：通过（R1–R12 多轮 RAM `fastboot boot` 回归，R12 实测 `1524×1016` 动态 `5.6 m/s` 两轮 32 s 均值 `96.19 / 95.72 FPS`、16 s 稳定段 `101.62 / 102.81 FPS`、峰值 `115.5 / 112.0 FPS`，`3048×2032` 静态均值 `59.80 FPS` / 峰 `61.5 FPS`，`41,676` 动态作业 `0 > 8 ms`，`[maint] complete = 0 ops / 0 KiB`；不替代下表 `PERF-7`/`PERF-8`/`PERF-12` 的桌面与长稳验收）。
 - 后续范围：面向持续 `≥118 FPS` 与原生 3K `≥90 FPS` 的剩余 15 项提案见 [SHENG_120FPS_ROADMAP.md](SHENG_120FPS_ROADMAP.md)。
 

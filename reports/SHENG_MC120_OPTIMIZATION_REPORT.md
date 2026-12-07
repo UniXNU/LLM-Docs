@@ -27,10 +27,10 @@
 
 | 仓库 | 审计时 `origin/main`（完整 40 位 SHA） | R12 本地 `HEAD`（完整 40 位 SHA） | 核心改动范围 |
 | --- | --- | --- | --- |
-| `UniXNU/UniXNU-sheng` | `1dea4c6533b7d178e31292dac2dd1970ceebf487` | `98278fe09f5ed0dcd43d87d0dbd2295a09fe95d9` | `ThermalPolicy.h` 分域温控与 `d0`/`d1` 效率拐点策略、保留 PR #171 多源 `ThermalLevel`、`CpuFreqProbe.cpp` 解耦提交计数与 WFI 核心降推荐、`GpuPowerProbe.cpp` 取消满足显示活动条件时的默认最高频率投票并新增温控上限、`sheng-edge-prime-cpu.patch` Prime X3 保留与 `edge-gold-lmh-shed=1` 默认固定 `0xBFu`、ASan/UBSan 主机测试 |
+| `UniXNU/UniXNU-sheng` | `1dea4c6533b7d178e31292dac2dd1970ceebf487` | `57cb6e4540e7564994ede0c128c364debf15afde` | `ThermalPolicy.h` 分域温控与 `d0`/`d1` 效率拐点策略、保留 PR #171 多源 `ThermalLevel`、`CpuFreqProbe.cpp` 解耦提交计数与 WFI 核心降推荐、`GpuPowerProbe.cpp` 取消满足显示活动条件时的默认最高频率投票并新增温控上限、`sheng-edge-prime-cpu.patch` Prime X3 保留与 `edge-gold-lmh-shed=1` 默认固定 `0xBFu`、ASan/UBSan 主机测试与 `porting.toml` 记录同步（相对 R12 实测代码 `98278fe09f5ed0dcd43d87d0dbd2295a09fe95d9` 无代码变更） |
 | `UniXNU/NativeMetal` | `f884d7ea60213e366d6b3da4d3427ac151b41ad2` | `1d87a67c4b7fa12ec9bb98e7e7754e583a7fa936` | 非合成器客户端 IOSurface 可选 WB-IS RW 一致性导入、`NativeAdrenoMapFlagRequireUncached` WC 导入探测跳过提交侧 `dc cvac`、合格 OpenGL 命令缓冲内联提交、每队列 OQ scratch 空闲表、64 槽 `ro_cache` 与 16 槽 `domain_cache`、选择性描述符清零与延迟 CB 集合初始化 |
 | `UniXNU/Adreno740` | `a8a41de8c65c903887083ad7e02ef2b69ab8cbde` | `a7bcaaaeb4b3b303305f04f02392b447d12acd0e` | 导出 `native_adreno_submit_count()` 与 GPU 渲染线程调度钩子、默认 `gpu-impw-seed-skip=2`、Ring 1 `1.2 ms` 最小时间片、可选 WB-IS 客户端导入与 `NativeAdrenoMapFlagRequireUncached` 探测、分两阶段退休（在释放 `g.lock` 后执行完成侧 `dc civac` 并施加跨 VM 提交排斥） |
-| `UniXNU/UniXNU` | `f383c9fad229bee0e9b2161fd05c6eaf78bc858e` | `7d34bf1f109df9811a1a2bbe498d731b01f2f966` | 组件清单更新为上述 `UniXNU/Adreno740` 本地提交 |
+| `UniXNU/UniXNU` | `f383c9fad229bee0e9b2161fd05c6eaf78bc858e` | `6af3612fe7afcd4e059439d92f515d174a859d06` | 组件清单与子模块指针单提交更新为上述 `UniXNU/Adreno740` 提交（相对 R12 实测树零差异） |
 
 ---
 
