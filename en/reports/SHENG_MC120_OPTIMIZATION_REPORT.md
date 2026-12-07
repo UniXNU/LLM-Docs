@@ -2,7 +2,7 @@
 
 > **Language**: [简体中文](../../reports/SHENG_MC120_OPTIMIZATION_REPORT.md) | English
 
-- **Merge status**: Pending Merge (four local repository commits; not pushed to remotes)
+- **Merge status**: Merged into `UniXNU/*:main` (`UniXNU/Adreno740#37`, `UniXNU/UniXNU-sheng#171` + `#177`, `UniXNU/NativeMetal#69` + `#70`, `UniXNU/UniXNU#351`)
 - **Verified artifact**: R12 final release candidate built from the four local commits in §1
 - **Verification results**: Build: Pass; Unit Tests: Pass (host ASan/UBSan + `Adreno740` 8/8 unit tests + `NativeMetal` Rust unit tests + `porting-record.py check`); Hardware: Pass (R1–R12 on-device regressions; images were booted via RAM `fastboot boot`, logs were collected via read-only TWRP, and UFS was never flashed)
 - **Evidence type**: Cross-repo source review + Build/Unit tests + R1–R12 on-device regressions and same-boot A/B comparisons
@@ -21,16 +21,16 @@
 
 ---
 
-## 1. Four-Repository Baselines & R12 Local Commits (Pending Upstream)
+## 1. Four-Repository Baselines & Merged R12 Commits
 
-The four local commits below stack on top of `origin/main` at audit time (with local merges of [UniXNU/UniXNU-sheng#171](https://github.com/UniXNU/UniXNU-sheng/pull/171) in `UniXNU/UniXNU-sheng` and [UniXNU/NativeMetal#69](https://github.com/UniXNU/NativeMetal/pull/69) in `UniXNU/NativeMetal`):
+All four repositories have been merged into `UniXNU/*:main` in bottom-up dependency order (with prerequisite PRs [UniXNU/UniXNU-sheng#171](https://github.com/UniXNU/UniXNU-sheng/pull/171) and [UniXNU/NativeMetal#69](https://github.com/UniXNU/NativeMetal/pull/69) merged first):
 
-| Repository | Audited `origin/main` (Full 40-char SHA) | R12 Local `HEAD` (Full 40-char SHA) | Core Scope |
+| Repository | Pre-Merge `origin/main` (Full 40-char SHA) | Merged `main` Commit (Full 40-char SHA) | PRs & Core Scope |
 | --- | --- | --- | --- |
-| `UniXNU/UniXNU-sheng` | `1dea4c6533b7d178e31292dac2dd1970ceebf487` | `57cb6e4540e7564994ede0c128c364debf15afde` | Per-domain thermal curves & `d0`/`d1` efficiency-knee policy (`ThermalPolicy.h`), preserved PR #171 multi-source `ThermalLevel`, `CpuFreqProbe.cpp` decoupled submit counting and WFI core derecommendation, `GpuPowerProbe.cpp` removal of conditional display-active top voting and added thermal ceiling, `sheng-edge-prime-cpu.patch` Prime X3 reservation and default fixed `0xBFu` (`edge-gold-lmh-shed=1`), ASan/UBSan host test suites, and `porting.toml` evidence alignment (no code changes relative to R12 hardware-tested `98278fe09f5ed0dcd43d87d0dbd2295a09fe95d9`) |
-| `UniXNU/NativeMetal` | `f884d7ea60213e366d6b3da4d3427ac151b41ad2` | `1d87a67c4b7fa12ec9bb98e7e7754e583a7fa936` | Opt-in WB-IS RW coherent imports for non-compositor client IOSurfaces, `NativeAdrenoMapFlagRequireUncached` WC import probing skipping submit-side `dc cvac`, inline submission for eligible OpenGL command buffers, per-queue OQ scratch free-list, 64-slot `ro_cache` & 16-slot `domain_cache`, selective descriptor zeroing and lazy CB collection init |
-| `UniXNU/Adreno740` | `a8a41de8c65c903887083ad7e02ef2b69ab8cbde` | `a7bcaaaeb4b3b303305f04f02392b447d12acd0e` | Exported `native_adreno_submit_count()` and GPU render scheduler hook, default `gpu-impw-seed-skip=2`, `1.2 ms` Ring 1 min slice, opt-in WB-IS client imports and `NativeAdrenoMapFlagRequireUncached` probing, two-phase retirement executing completion-side `dc civac` after releasing `g.lock` with cross-VM submit exclusion |
-| `UniXNU/UniXNU` | `f383c9fad229bee0e9b2161fd05c6eaf78bc858e` | `6af3612fe7afcd4e059439d92f515d174a859d06` | Single-commit component manifest and gitlink pin to the `UniXNU/Adreno740` commit above (zero tree diff vs R12 hardware-tested tree) |
+| `UniXNU/UniXNU-sheng` | `1dea4c6533b7d178e31292dac2dd1970ceebf487` | `632d260efe314b07a481d260367b4d4984a2c4b2` | [PR #171](https://github.com/UniXNU/UniXNU-sheng/pull/171) (`6e26fe4b50e0852ba8deb6a1b1f5fb3dae39acf3`) + [PR #177](https://github.com/UniXNU/UniXNU-sheng/pull/177): Per-domain thermal curves & `d0`/`d1` efficiency-knee policy (`ThermalPolicy.h`), multi-source `ThermalLevel`, `CpuFreqProbe.cpp` decoupled submit counting and WFI core derecommendation, `GpuPowerProbe.cpp` removal of conditional display-active top voting and added thermal ceiling, `sheng-edge-prime-cpu.patch` Prime X3 reservation and default fixed `0xBFu` (`edge-gold-lmh-shed=1`), ASan/UBSan host test suites, and `porting.toml` alignment (zero code change vs R12 hardware-tested code) |
+| `UniXNU/NativeMetal` | `f884d7ea60213e366d6b3da4d3427ac151b41ad2` | `e6fc48081f8ccf01c17d11fe4aabb98128549158` | [PR #69](https://github.com/UniXNU/NativeMetal/pull/69) (`47bc91567553c7e01023f374b51a445cd64d4f5d`) + [PR #70](https://github.com/UniXNU/NativeMetal/pull/70): Opt-in WB-IS RW coherent imports for non-compositor client IOSurfaces, `NativeAdrenoMapFlagRequireUncached` WC import probing skipping submit-side `dc cvac`, inline submission for eligible OpenGL command buffers, per-queue OQ scratch free-list, 64-slot `ro_cache` & 16-slot `domain_cache`, selective descriptor zeroing and lazy CB collection init |
+| `UniXNU/Adreno740` | `a8a41de8c65c903887083ad7e02ef2b69ab8cbde` | `fabdf173f4de125f4e5d09c961539658694e95f6` | [PR #37](https://github.com/UniXNU/Adreno740/pull/37): Exported `native_adreno_submit_count()` and GPU render scheduler hook, default `gpu-impw-seed-skip=2`, `1.2 ms` Ring 1 min slice, opt-in WB-IS client imports and `NativeAdrenoMapFlagRequireUncached` probing, two-phase retirement executing completion-side `dc civac` after releasing `g.lock` with cross-VM submit exclusion |
+| `UniXNU/UniXNU` | `f383c9fad229bee0e9b2161fd05c6eaf78bc858e` | `3014db88f04d6a4c8cb58220264a900eb068f51a` | [PR #351](https://github.com/UniXNU/UniXNU/pull/351): Single-commit component manifest and gitlink pin to merged `UniXNU/Adreno740#37` (`fabdf173f4de125f4e5d09c961539658694e95f6`) |
 
 ---
 

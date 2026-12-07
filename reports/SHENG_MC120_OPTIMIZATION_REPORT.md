@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/reports/SHENG_MC120_OPTIMIZATION_REPORT.md)
 
-- **合入状态**：待合入上游（`Pending Merge`，本地 4 仓已提交，尚未推送至远端）
+- **合入状态**：已合入上游 `UniXNU/*:main`（`Merged`：`UniXNU/Adreno740#37`、`UniXNU/UniXNU-sheng#171` + `#177`、`UniXNU/NativeMetal#69` + `#70`、`UniXNU/UniXNU#351`）
 - **验证对象**：基于 §1 四仓本地提交构建的 R12 最终候选镜像
 - **验证结果**：构建：通过；单测：通过（主机 ASan/UBSan + `Adreno740` 8/8 单测 + `NativeMetal` Rust 单测 + `porting-record.py check`）；实机：通过（R1–R12 多轮实机回归，镜像通过 RAM `fastboot boot` 启动，日志通过只读 TWRP 采集，测试期间未刷写 UFS）
 - **证据类型**：跨仓源码审查 + 构建/单测 + R1–R12 实机回归与同次启动 A/B 对照
@@ -21,16 +21,16 @@
 
 ---
 
-## 1. 四仓基线与 R12 本地提交汇总（待合入上游）
+## 1. 四仓基线与 R12 已合入提交汇总
 
-以下四仓本地提交基于审计时的 `origin/main`（其中 `UniXNU/UniXNU-sheng` 本地合入 [UniXNU/UniXNU-sheng#171](https://github.com/UniXNU/UniXNU-sheng/pull/171)，`UniXNU/NativeMetal` 本地合入 [UniXNU/NativeMetal#69](https://github.com/UniXNU/NativeMetal/pull/69)）：
+以下四仓已按自底向上顺序通过 PR 合入 `UniXNU/*:main`（其中前置依赖 [UniXNU/UniXNU-sheng#171](https://github.com/UniXNU/UniXNU-sheng/pull/171) 与 [UniXNU/NativeMetal#69](https://github.com/UniXNU/NativeMetal/pull/69) 已先行合入）：
 
-| 仓库 | 审计时 `origin/main`（完整 40 位 SHA） | R12 本地 `HEAD`（完整 40 位 SHA） | 核心改动范围 |
+| 仓库 | 合入前 `origin/main`（完整 40 位 SHA） | 最终合入 `main`（完整 40 位 SHA） | 关联 PR 与核心改动范围 |
 | --- | --- | --- | --- |
-| `UniXNU/UniXNU-sheng` | `1dea4c6533b7d178e31292dac2dd1970ceebf487` | `57cb6e4540e7564994ede0c128c364debf15afde` | `ThermalPolicy.h` 分域温控与 `d0`/`d1` 效率拐点策略、保留 PR #171 多源 `ThermalLevel`、`CpuFreqProbe.cpp` 解耦提交计数与 WFI 核心降推荐、`GpuPowerProbe.cpp` 取消满足显示活动条件时的默认最高频率投票并新增温控上限、`sheng-edge-prime-cpu.patch` Prime X3 保留与 `edge-gold-lmh-shed=1` 默认固定 `0xBFu`、ASan/UBSan 主机测试与 `porting.toml` 记录同步（相对 R12 实测代码 `98278fe09f5ed0dcd43d87d0dbd2295a09fe95d9` 无代码变更） |
-| `UniXNU/NativeMetal` | `f884d7ea60213e366d6b3da4d3427ac151b41ad2` | `1d87a67c4b7fa12ec9bb98e7e7754e583a7fa936` | 非合成器客户端 IOSurface 可选 WB-IS RW 一致性导入、`NativeAdrenoMapFlagRequireUncached` WC 导入探测跳过提交侧 `dc cvac`、合格 OpenGL 命令缓冲内联提交、每队列 OQ scratch 空闲表、64 槽 `ro_cache` 与 16 槽 `domain_cache`、选择性描述符清零与延迟 CB 集合初始化 |
-| `UniXNU/Adreno740` | `a8a41de8c65c903887083ad7e02ef2b69ab8cbde` | `a7bcaaaeb4b3b303305f04f02392b447d12acd0e` | 导出 `native_adreno_submit_count()` 与 GPU 渲染线程调度钩子、默认 `gpu-impw-seed-skip=2`、Ring 1 `1.2 ms` 最小时间片、可选 WB-IS 客户端导入与 `NativeAdrenoMapFlagRequireUncached` 探测、分两阶段退休（在释放 `g.lock` 后执行完成侧 `dc civac` 并施加跨 VM 提交排斥） |
-| `UniXNU/UniXNU` | `f383c9fad229bee0e9b2161fd05c6eaf78bc858e` | `6af3612fe7afcd4e059439d92f515d174a859d06` | 组件清单与子模块指针单提交更新为上述 `UniXNU/Adreno740` 提交（相对 R12 实测树零差异） |
+| `UniXNU/UniXNU-sheng` | `1dea4c6533b7d178e31292dac2dd1970ceebf487` | `632d260efe314b07a481d260367b4d4984a2c4b2` | [PR #171](https://github.com/UniXNU/UniXNU-sheng/pull/171)（`6e26fe4b50e0852ba8deb6a1b1f5fb3dae39acf3`）+ [PR #177](https://github.com/UniXNU/UniXNU-sheng/pull/177)：`ThermalPolicy.h` 分域温控与 `d0`/`d1` 效率拐点策略、多源 `ThermalLevel`、`CpuFreqProbe.cpp` 解耦提交计数与 WFI 核心降推荐、`GpuPowerProbe.cpp` 取消显示活动默认满频投票并新增温控上限、`sheng-edge-prime-cpu.patch` Prime X3 保留与 `edge-gold-lmh-shed=1` 默认固定 `0xBFu`、ASan/UBSan 主机测试与 `porting.toml` 记录对齐（相对 R12 实测代码无代码变更） |
+| `UniXNU/NativeMetal` | `f884d7ea60213e366d6b3da4d3427ac151b41ad2` | `e6fc48081f8ccf01c17d11fe4aabb98128549158` | [PR #69](https://github.com/UniXNU/NativeMetal/pull/69)（`47bc91567553c7e01023f374b51a445cd64d4f5d`）+ [PR #70](https://github.com/UniXNU/NativeMetal/pull/70)：非合成器客户端 IOSurface 可选 WB-IS RW 一致性导入、`NativeAdrenoMapFlagRequireUncached` WC 导入探测跳过提交侧 `dc cvac`、合格 OpenGL 命令缓冲内联提交、每队列 OQ scratch 空闲表、64 槽 `ro_cache` 与 16 槽 `domain_cache`、选择性描述符清零与延迟 CB 集合初始化 |
+| `UniXNU/Adreno740` | `a8a41de8c65c903887083ad7e02ef2b69ab8cbde` | `fabdf173f4de125f4e5d09c961539658694e95f6` | [PR #37](https://github.com/UniXNU/Adreno740/pull/37)：导出 `native_adreno_submit_count()` 与 GPU 渲染线程调度钩子、默认 `gpu-impw-seed-skip=2`、Ring 1 `1.2 ms` 最小时间片、可选 WB-IS 客户端导入与 `NativeAdrenoMapFlagRequireUncached` 探测、分两阶段退休（在释放 `g.lock` 后执行完成侧 `dc civac` 并施加跨 VM 提交排斥） |
+| `UniXNU/UniXNU` | `f383c9fad229bee0e9b2161fd05c6eaf78bc858e` | `3014db88f04d6a4c8cb58220264a900eb068f51a` | [PR #351](https://github.com/UniXNU/UniXNU/pull/351)：组件清单与子模块指针单提交更新为已合入的 `UniXNU/Adreno740#37` 最终提交 `fabdf173f4de125f4e5d09c961539658694e95f6` |
 
 ---
 

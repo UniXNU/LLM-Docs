@@ -8,7 +8,7 @@ This document lists kernel boot arguments exposed by `AdrenoMetal`, `Adreno740`,
 > Status legend:
 > - Unlabeled: active arguments merged in `UniXNU/*:main`.
 > - **`[Pending upstream]`**: present on the integration branch (`CrossDarwin/*` `integrate/prs-2026-12-01` or linked upstream Draft PRs) and not yet merged into `UniXNU/*:main`.
-> - **`[Hardware-verified locally / Pending upstream]`**: implemented and hardware-verified in the four local Minecraft R1–R12 commits (see [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)); not yet merged into upstream `main`.
+> - **`[Hardware-verified locally / Pending upstream]`**: entries implemented and hardware-verified in the Minecraft R1–R12 series, now merged into `UniXNU/*:main` via `Adreno740#37`, `UniXNU-sheng#171/#177`, `NativeMetal#69/#70`, and `UniXNU#351` (final merged SHAs in [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md) §1).
 > - **`[Proposed / Not yet implemented]`**: roadmap design proposals with no runtime parser yet.
 
 ## 1. Passing Arguments

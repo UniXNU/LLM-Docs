@@ -114,9 +114,9 @@
 - 验证结果：构建：通过（`arm64e` release，`CDHash=2fb481e522f2b3671ad80e63346309c82256c3d9`，零 `m2v`/`Turnip`/LLVM 运行时依赖）；单测：通过（`cargo test --workspace` `103/103`、`pm4_a740_test` ASan/UBSan、`run_objc_tests.py` `-Werror` 全过）；实机：通过（Xiaomi Pad 6S Pro `sheng` / 8 GiB / macOS 27.3 `26C5035r`，R1–R16 多轮 RAM `fastboot boot` 实机回归）。
 - 证据类型：构建/单测 + 多轮完整实机回归（详见 [../reports/TestTodo.md](../reports/TestTodo.md)）。
 
-### 2026-12-07：`sheng` Minecraft R1–R12 全栈优化与实机验证（本地实机已验证 / 待合入上游）
+### 2026-12-07：`sheng` Minecraft R1–R12 全栈优化与实机验证（已合入 `UniXNU/*:main`）
 
-- 进度状态：待合并（`Pending Merge`，本地 4 仓已提交未推送：`UniXNU/UniXNU-sheng` `57cb6e4540e7564994ede0c128c364debf15afde`、`UniXNU/NativeMetal` `1d87a67c4b7fa12ec9bb98e7e7754e583a7fa936`、`UniXNU/Adreno740` `a7bcaaaeb4b3b303305f04f02392b447d12acd0e`、`UniXNU/UniXNU` `6af3612fe7afcd4e059439d92f515d174a859d06`；完整逐轮数据、基线对比与负结果见 [../reports/SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)）。
+- 进度状态：已合入（`Merged`：`UniXNU/Adreno740#37` -> `fabdf173f4de125f4e5d09c961539658694e95f6`、`UniXNU/UniXNU-sheng#171` + `#177` -> `632d260efe314b07a481d260367b4d4984a2c4b2`、`UniXNU/NativeMetal#69` + `#70` -> `e6fc48081f8ccf01c17d11fe4aabb98128549158`、`UniXNU/UniXNU#351` -> `3014db88f04d6a4c8cb58220264a900eb068f51a`；完整逐轮数据、基线对比与负结果见 [../reports/SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)）。
 - 验证结果：构建：通过；单测：通过（主机 ASan/UBSan + `Adreno740` 8/8 单测 + `NativeMetal` Rust 单测 + `porting-record.py check`）；实机：通过（R1–R12 多轮 RAM `fastboot boot` 回归，R12 实测 `1524×1016` 动态 `5.6 m/s` 两轮 32 s 均值 `96.19 / 95.72 FPS`、16 s 稳定段 `101.62 / 102.81 FPS`、峰值 `115.5 / 112.0 FPS`，`3048×2032` 静态均值 `59.80 FPS` / 峰 `61.5 FPS`，`41,676` 动态作业 `0 > 8 ms`，`[maint] complete = 0 ops / 0 KiB`；不替代下表 `PERF-7`/`PERF-8`/`PERF-12` 的桌面与长稳验收）。
 - 后续范围：面向持续 `≥118 FPS` 与原生 3K `≥90 FPS` 的剩余 15 项提案见 [SHENG_120FPS_ROADMAP.md](SHENG_120FPS_ROADMAP.md)。
 

@@ -8,7 +8,7 @@
 > 状态标记说明：
 > - 无状态标签：已合入 `UniXNU/*:main` 的现行参数。
 > - **`[待合入]`**：仅存在于集成开发分支（`CrossDarwin/*` `integrate/prs-2026-12-01` 或关联上游 Draft PR），尚未合入 `UniXNU/*:main`。
-> - **`[本地实机已验证 / 待合入上游]`**：已在 `sheng` Minecraft R1–R12 四仓本地提交中实现并完成实机回归（见 [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)），尚未合入上游 `main`。
+> - **`[本地实机已验证 / 待合入上游]`**：原为 `sheng` Minecraft R1–R12 四仓本地提交中实现并实机验证的条目，现已随 `Adreno740#37`、`UniXNU-sheng#171/#177`、`NativeMetal#69/#70` 与 `UniXNU#351` 合入 `UniXNU/*:main`（最终合并 SHA 见 [SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md) §1）。
 > - **`[提案 / 待实现]`**：路线图设计提案，尚未实现解析器。
 
 ## 1. 传递方式
