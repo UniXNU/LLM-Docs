@@ -2,7 +2,7 @@
 
 > **Language**: [简体中文](../../native-metal/TODO_TRACKER.md) | English
 
-- **Last Updated**: 2026-12-07
+- **Last Updated**: 2026-12-11
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
 - **Hardware Baseline**: Xiaomi Pad 6S Pro (`sheng`, 8 / 12 GiB, SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×2032 @ 120 Hz`), macOS 27.3 `26C5035r`
 - **Key Boot Args**: `gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0` (default `gpu_backend = "native"`); see [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) for the 120 Hz benchmark suite
@@ -119,6 +119,26 @@
 - Progress status: Merged (`UniXNU/Adreno740#37` -> `fabdf173f4de125f4e5d09c961539658694e95f6`, `UniXNU/UniXNU-sheng#171` + `#177` -> `632d260efe314b07a481d260367b4d4984a2c4b2`, `UniXNU/NativeMetal#69` + `#70` -> `e6fc48081f8ccf01c17d11fe4aabb98128549158`, `UniXNU/UniXNU#351` -> `3014db88f04d6a4c8cb58220264a900eb068f51a`; full per-round data, baselines, and negative results in [../reports/SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)).
 - Verification: Build: Pass; Unit: Pass (host ASan/UBSan + `Adreno740` 8/8 tests + `NativeMetal` Rust unit tests + `porting-record.py check`); Hardware: Pass (R1–R12 RAM `fastboot boot` regressions; R12 measured `1524×1016` dynamic `5.6 m/s` 32 s averages `96.19 / 95.72 FPS`, 16 s settled `101.62 / 102.81 FPS`, peaks `115.5 / 112.0 FPS`; static `3048×2032` avg `59.80 FPS` / `61.5` peak; `0 > 8 ms` across `41,676` dynamic jobs; `[maint] complete = 0 ops / 0 KiB`; does not close desktop/long-soak `PERF-7`, `PERF-8`, or `PERF-12` items below).
 - Follow-up scope: Remaining 15 proposals toward sustained `≥118 FPS` and native 3K `≥90 FPS` are tracked in [SHENG_120FPS_ROADMAP.md](SHENG_120FPS_ROADMAP.md).
+
+### 2026-12-11: Consolidated `sheng` Adreno 740 PM4/VSC/Barrier Opts, Display Standby Stages 1A–1D, PSCI Parking, and Coherent UFS PR Batch (Pending Merge)
+
+- Progress status: Pending merge (all 7 cross-repo consolidated PRs below are built, host-tested, hardware-verified, and open for review):
+  - `UniXNU/NativeMetal`: [UniXNU/NativeMetal#73](https://github.com/UniXNU/NativeMetal/pull/73) (Head SHA `b4b92e9f7f03693b1c4aa7879f22dfb69b7d1f6f`, stacked on `#71`): A740 1x SYSMEM default and 1-tile post-color demote, writeback-only `CACHE_CLEAN` and FastSync barriers with emit-site attribution, redundant UBWC4/compute L2 UCHE wipe and empty-submit elision, dirty-CCU Fast Path A deadlock fix, 12-slot LRZ + `D32F`/`D32S8` depth-view aliasing, HW-VSC hardening + `nm-a740-vsc-smoke`, `air.abs_diff`/quadgroup VideoProcessing lowering, and `IOSurface` `aliasClass` shadow fallback.
+  - `UniXNU/GopFramebuffer`: [UniXNU/GopFramebuffer#15](https://github.com/UniXNU/GopFramebuffer/pull/15) (Head SHA `ac8a31afd72fc7b52eb04e868883a12ce1d2d80a`): display-standby weak wake fence hooks, Night Shift / WindowServer color-matrix spin-loop fix (`legacy-hw-color=1` / `colorRemapMode=0`), scaled/letterboxed single-layer mirror swaps, lock-free fence fallback, and `native_legacy_panel_off` export.
+  - `UniXNU/UniXNU-sheng`: [UniXNU/UniXNU-sheng#183](https://github.com/UniXNU/UniXNU-sheng/pull/183) (Head SHA `1247dd5a7c84a297356b1b7c254209ab04df929a`): Display Deep Standby Stages 1A–1D (KTZ8866 `BL_EN`, Dual-DSI LP DCS `0x28`/`0x10`, `INTF_1/2` halt, 10/10 `DISP_CC` CBCR gating, `0xd0010000:0x1000` low-DRAM WC CMD DMA page), PSCI `CPU_SUSPEND` hooks + panel-off core/SPI parking, opt-in Adreno 740 IFPC + load-adaptive OOB keepalive, SM8550 GPU LLCC, bright-screen quiet L3 scaling, and `ShengPowerPolicy` / `ShengLed` / diagnostic exports.
+  - `UniXNU/ArmCpu`: [UniXNU/ArmCpu#9](https://github.com/UniXNU/ArmCpu/pull/9) (Head SHA `cb890ff7d3e69b5a22c5c746788db7bd8dfdaccd`): post-SMP peripheral SPI P-core round-robin routing, opt-in `PSCI CPU_SUSPEND (0x40000004)` core power-down (`mode=0..4`, default off), and `mode=4` panel-off GIC SPI boot-core parking.
+  - `UniXNU/ShengUfs`: [UniXNU/ShengUfs#16](https://github.com/UniXNU/ShengUfs/pull/16) (Head SHA `793cd156306f485e30d437f45db486cea295a2a4`): SM8550 `i564`-safe Stage-1 36-bit 1 GiB WB-IS coherent UFS identity mapping (self-referencing `l1[0]=tblPa|3` + ATOS verify + atomic bypass fallback), non-poisoning coherence probe, and adaptive completion wait.
+  - `UniXNU/RamBlock`: [UniXNU/RamBlock#6](https://github.com/UniXNU/RamBlock/pull/6) (Head SHA `85f7a1889d20b9d88a0a03f168ab851cecd24709`): doubled direct-mode staging size, pool, and concurrent ranges.
+  - `UniXNU/UniXNU`: [UniXNU/UniXNU#366](https://github.com/UniXNU/UniXNU/pull/366) (Head SHA `4e9ef6491812d7c403dc05cac3d7f96212509d43`): strip `DEVELOPMENT` debug tracking and UBSan from macOS 27.3 kernel, scale `>8 GiB` idle compressor with 50% in-core pool cap, and fix `locationd` `os_state` AB-BA deadlock.
+- Verification:
+  - Build: Pass (macOS 27.3 `arm64e` kernel and `NativeMetal` driver bundle).
+  - Unit: Pass (`NativeMetal` Rust `124/124` + `run_objc_tests.py` + `verify_schemas.py` + `pm4_a740_test` ASan/UBSan; `GopFramebuffer` 8/8; `UniXNU-sheng` 13/13 + `porting-record.py check` 18 areas; `ArmCpu` 3/3; `ShengUfs` 4/4; `RamBlock` 4/4).
+  - Hardware: Pass (Xiaomi Pad 6S Pro `sheng` / SM8550 / macOS 27.3 `26C5035r`, multi-run RAM `fastboot boot` verification).
+- Evidence type: Build/unit + multi-run hardware verification.
+- Hardware results:
+  - 3D performance & efficiency: Cyberpunk 2077 (`1024×768`) reached **`19.22 Avg FPS`** (`P50 48.77 ms`, `1.68 FPS/W`, zero GPU faults); bright-screen idle achieved 100% GPU GX power-off and 50% L3 drop to `307/729 MHz`.
+  - Standby & sleep power: zero-fork battery panel-off power dropped from `2.511 W` to **`1.748 W` (`-30.4%`)** (P-core wakeup rate dropped `116.7 Hz -> 0.055 Hz`, 10/10 `DISP_CC` CBCRs gated, 6+ wake cycles with zero errors); true `platform-sleep` averaged **`1.137 W` (`-54.7%`)** over 10.57 min.
+  - Storage throughput: UFS `[ufs] coh=1/1` sequential read **`164.6 -> 318.5 MB/s (+93.5%)`**, Data-volume write **`410.7 -> 765.6 MB/s (+86.4%)`**, 128 MiB / 32 MiB SHA-256 byte-exact.
 
 ---
 

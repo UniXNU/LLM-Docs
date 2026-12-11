@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-07
+- **更新时间**：2026-12-11
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -119,6 +119,26 @@
 - 进度状态：已合入（`Merged`：`UniXNU/Adreno740#37` -> `fabdf173f4de125f4e5d09c961539658694e95f6`、`UniXNU/UniXNU-sheng#171` + `#177` -> `632d260efe314b07a481d260367b4d4984a2c4b2`、`UniXNU/NativeMetal#69` + `#70` -> `e6fc48081f8ccf01c17d11fe4aabb98128549158`、`UniXNU/UniXNU#351` -> `3014db88f04d6a4c8cb58220264a900eb068f51a`；完整逐轮数据、基线对比与负结果见 [../reports/SHENG_MC120_OPTIMIZATION_REPORT.md](../reports/SHENG_MC120_OPTIMIZATION_REPORT.md)）。
 - 验证结果：构建：通过；单测：通过（主机 ASan/UBSan + `Adreno740` 8/8 单测 + `NativeMetal` Rust 单测 + `porting-record.py check`）；实机：通过（R1–R12 多轮 RAM `fastboot boot` 回归，R12 实测 `1524×1016` 动态 `5.6 m/s` 两轮 32 s 均值 `96.19 / 95.72 FPS`、16 s 稳定段 `101.62 / 102.81 FPS`、峰值 `115.5 / 112.0 FPS`，`3048×2032` 静态均值 `59.80 FPS` / 峰 `61.5 FPS`，`41,676` 动态作业 `0 > 8 ms`，`[maint] complete = 0 ops / 0 KiB`；不替代下表 `PERF-7`/`PERF-8`/`PERF-12` 的桌面与长稳验收）。
 - 后续范围：面向持续 `≥118 FPS` 与原生 3K `≥90 FPS` 的剩余 15 项提案见 [SHENG_120FPS_ROADMAP.md](SHENG_120FPS_ROADMAP.md)。
+
+### 2026-12-11：`sheng` Adreno 740 PM4/VSC/屏障优化、显示深度待机 Stages 1A–1D、PSCI 核断电停放与真相干 UFS 合并 PR 批次（待合并）
+
+- 进度状态：待合并（以下 7 个跨仓合并 PR 均已完成构建、主机单测与实机验证并开放审查）：
+  - `UniXNU/NativeMetal`：[UniXNU/NativeMetal#73](https://github.com/UniXNU/NativeMetal/pull/73)（Head SHA `b4b92e9f7f03693b1c4aa7879f22dfb69b7d1f6f`，stacked on `#71`）：A740 1x SYSMEM 默认与 1-tile 后置色彩降级、`CACHE_CLEAN` 写回屏障与 FastSync 归因、消除 UBWC4/计算冗余 L2 UCHE 清刷与空提交、dirty-CCU Fast Path A 死锁修复、12 槽 LRZ 与 `D32F`/`D32S8` 视图别名、HW-VSC 加固与 `nm-a740-vsc-smoke`、`air.abs_diff`/quadgroup VideoProcessing 支持及 `IOSurface` `aliasClass` 阴影回退。
+  - `UniXNU/GopFramebuffer`：[UniXNU/GopFramebuffer#15](https://github.com/UniXNU/GopFramebuffer/pull/15)（Head SHA `ac8a31afd72fc7b52eb04e868883a12ce1d2d80a`）：显示待机弱符号唤醒栅栏、Night Shift / WindowServer 色彩矩阵自旋修复（`legacy-hw-color=1` / `colorRemapMode=0`）、单层缩放与黑边镜像交换、无锁 Fence 回退及 `native_legacy_panel_off` 导出。
+  - `UniXNU/UniXNU-sheng`：[UniXNU/UniXNU-sheng#183](https://github.com/UniXNU/UniXNU-sheng/pull/183)（Head SHA `1247dd5a7c84a297356b1b7c254209ab04df929a`）：显示深度待机 Stages 1A–1D（KTZ8866 `BL_EN` + Dual-DSI LP DCS `0x28`/`0x10` + `INTF_1/2` 关停 + `DISP_CC` 10/10 CBCR 门控 + `0xd0010000:0x1000` 低端 WC CMD DMA 页）、PSCI `CPU_SUSPEND` 钩子与息屏核/SPI 停放、Adreno 740 Opt-In IFPC + 负载自适应 OOB Keepalive、SM8550 GPU LLCC、亮屏静置 L3 降频及 `ShengPowerPolicy` / `ShengLed` / 诊断导出。
+  - `UniXNU/ArmCpu`：[UniXNU/ArmCpu#9](https://github.com/UniXNU/ArmCpu/pull/9)（Head SHA `cb890ff7d3e69b5a22c5c746788db7bd8dfdaccd`）：SMP 后外设 SPI P 核轮询路由、Opt-In `PSCI CPU_SUSPEND (0x40000004)` 核断电（`mode=0..4`，默认关闭）及 `mode=4` 息屏 GIC SPI 停放。
+  - `UniXNU/ShengUfs`：[UniXNU/ShengUfs#16](https://github.com/UniXNU/ShengUfs/pull/16)（Head SHA `793cd156306f485e30d437f45db486cea295a2a4`）：SM8550 `i564` 兼容 Stage-1 36-bit 1 GiB WB-IS 真相干 UFS 映射（自指 `l1[0]=tblPa|3` + ATOS 验证 + 自动回退）、非中毒相干探测与自适应等待。
+  - `UniXNU/RamBlock`：[UniXNU/RamBlock#6](https://github.com/UniXNU/RamBlock/pull/6)（Head SHA `85f7a1889d20b9d88a0a03f168ab851cecd24709`）：直通模式暂存页/池/并发段翻倍。
+  - `UniXNU/UniXNU`：[UniXNU/UniXNU#366](https://github.com/UniXNU/UniXNU/pull/366)（Head SHA `4e9ef6491812d7c403dc05cac3d7f96212509d43`）：去除 macOS 27.3 `DEVELOPMENT` 调试追踪与 UBSan 开销、>8 GiB 空闲压缩与 50% 池上限自适应、修复 `locationd` `os_state` AB-BA 死锁。
+- 验证结果：
+  - 构建：通过（macOS 27.3 `arm64e` 内核与 `NativeMetal` 驱动包全量构建通过）。
+  - 单测：通过（`NativeMetal` Rust `124/124` + `run_objc_tests.py` + `verify_schemas.py` + `pm4_a740_test` ASan/UBSan；`GopFramebuffer` 8/8；`UniXNU-sheng` 13/13 + `porting-record.py check` 18 区域通过；`ArmCpu` 3/3；`ShengUfs` 4/4；`RamBlock` 4/4）。
+  - 实机：通过（Xiaomi Pad 6S Pro `sheng` / SM8550 / macOS 27.3 `26C5035r`，RAM `fastboot boot` 多轮验证）。
+- 证据类型：构建/单测 + 多轮实机验证。
+- 实机结果：
+  - 3D 性能与能效：Cyberpunk 2077（`1024×768`）达 **`19.22 Avg FPS`**（`P50 48.77 ms`、`1.68 FPS/W`，零 GPU fault）；亮屏静置 GPU GX `100%` 断电、L3 50% 采样回落 `307/729 MHz`。
+  - 息屏与真休眠功耗：息屏零 fork 纯电池功耗由 `2.511 W` 降至 **`1.748 W`（`-30.4%`）**（P 核唤醒率由 `116.7 Hz` 降至 `0.055 Hz`，10/10 `DISP_CC` CBCR 全门控，6+ 轮唤醒零错）；真 `platform-sleep` 10.57 分钟均值 **`1.137 W`（`-54.7%`）**。
+  - 存储吞吐：UFS `[ufs] coh=1/1` 顺序读 **`164.6 → 318.5 MB/s (+93.5%)`**，Data 卷写 **`410.7 → 765.6 MB/s (+86.4%)`**，128 MiB / 32 MiB SHA-256 逐字节一致。
 
 ---
 
