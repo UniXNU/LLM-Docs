@@ -2,6 +2,9 @@
 
 > **Language**: [简体中文](../../m2v/GPU_DEVELOPMENT_GUIDE.md) | English
 
+> [!WARNING]
+> **Deprecated / Legacy Reference (Not Recommended for New Ports)**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and archived for historical reference only. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all new ports and active development.
+
 This guide covers graphics and display-stack development on `sheng` (Xiaomi Pad 6S Pro, SM8550-AB, Adreno 740 `FD740`, 8 GiB LPDDR5X, `3048×2032 @ 120 Hz`, macOS 27.3 `26C5035r`) across `AdrenoMetal → metal2vulkan → Turnip/IR3 → Adreno740 → GopFramebuffer`, including performance analysis, second-pass source review focus areas, build verification, and common fault diagnosis.
 
 ## 1. Upstream Baseline

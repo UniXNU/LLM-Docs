@@ -2,6 +2,9 @@
 
 > **Language**: [简体中文](../../m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md) | English
 
+> [!WARNING]
+> **Deprecated / Legacy Reference (Not Recommended for New Ports)**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and archived for historical reference only. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all new ports and active development.
+
 | Dimension | Status |
 | --- | --- |
 | Platform | Xiaomi Pad 7 / SM7675 / Adreno 732, iPadOS 27.0.1 24A446 |

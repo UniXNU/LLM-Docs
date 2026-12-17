@@ -2,6 +2,9 @@
 
 > **Language**: [简体中文](../../m2v/GPU_BOOT_ARGS_REFERENCE.md) | English
 
+> [!WARNING]
+> **Deprecated Stack (`m2v`) / Shared Reference**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and not recommended for new ports. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all active development. Shared kernel boot-args and `NativeMetal` process environment variables remain documented below.
+
 This document lists kernel boot arguments exposed by `AdrenoMetal`, `Adreno740`, `GopFramebuffer`, `DarwinBoot`, and `UniXNU-sheng` (CPU/GPU DVFS, thermal policy, and XNU scheduler patches), together with process-level environment variables for `UniXNU/NativeMetal`. Each entry lists its upstream default, local default, and verified rollback setting (not limited to `=0`).
 
 > [!NOTE]

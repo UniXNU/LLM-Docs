@@ -1,8 +1,12 @@
-# Native `Metal → Adreno 740` Architecture Plan and Hardware Baseline
+# Mainline Native `Metal → Adreno 740` (`NativeMetal`) Architecture and Hardware Baseline
 
 > **Language**: [简体中文](../../native-metal/README.md) | English
 
-This document archives the long-term native `Metal → Adreno 740` architecture independent of `metal2vulkan-runtime` and Vulkan/Turnip, measured Adreno 740 hardware baselines, and the phased implementation roadmap. Mainline delivery and the native comparison track coexist: see [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md) for the `m2v + Turnip` guide, [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md) for measured `m2v` comparison targets and 120 Hz pitfalls, and **[TODO_TRACKER.md](TODO_TRACKER.md) for current `NativeMetal` desktop rendering progress, PR merge records, negative results, and Phase 5 performance TODOs**.
+This document defines the **active mainline GPU architecture** `NativeMetal` on `sheng` (native `Metal → Adreno 740`, independent of `metal2vulkan-runtime` and Vulkan/Turnip), measured Adreno 740 hardware baselines, an overview of the **16 KiB CPU + 4 KiB GPU hybrid page table and SM8550 DPU 9.0 display pipeline**, and the phased implementation roadmap.
+
+- **Current `NativeMetal` progress, PR merge log, negative results, and Phase 5 optimization TODOs**: See [TODO_TRACKER.md](TODO_TRACKER.md)
+- **16 KiB CPU + 4 KiB SMMU (`ArmSmmu4K`) hybrid page table and SM8550 DPU 9.0 architecture**: See [HYBRID_PAGE_TABLE_AND_DPU.md](HYBRID_PAGE_TABLE_AND_DPU.md)
+- **Legacy `m2v` archive (deprecated, not recommended for new ports)**: See [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md) for historical `m2v` regression benchmarks and 120 Hz pitfalls, and [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md) for archived `m2v + Turnip` notes
 
 ## 1. Measured Adreno 740 (`sheng`) Hardware Contract and Ceilings
 
@@ -15,8 +19,8 @@ Data collected on `sheng` (SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×20
 | GPU chip & channel | `chip_id = 0x43050a01`; `AGXAccelerator` (`open_type=0x4147`, tunnel selector `0`, magic `0x4e544e4c`), kernel ABI v2 |
 | On-chip GMEM | `3,145,728 B` (`3 MiB`) `@ 0x0000000001000000` |
 | UBWC config | `ubwc_version = 4`, `highest_bank_bit = 16`, `ubwc_swizzle = 6`, `macrotile_mode = 1` |
-| SMMU / VA | `va_start = 0x0000000100000000`, `va_size = 0x0000ffff00000000`, `input_bits = 48`, `output_bits = 40`, 4 KiB page granularity |
-| Display scanout | `GopFramebuffer` `3048 × 2032 @ 120 Hz`, `NGP_BGRX8888`, `stride = 12192`, `24,774,144 B` |
+| CPU / SMMU hybrid page tables | Default 16 KiB CPU pages (`CONFIG_XNU_ARM64_16K_PAGES=y`, `CONFIG_XNU_NATIVE_CS_HASH_CACHE=n`) paired with 4 KiB GPU SMMU (`ArmSmmu4K`: `va_start = 0x0000000100000000`, `va_size = 0x0000ffff00000000`, `input_bits = 48`, `output_bits = 40`); optional 4 KiB CPU fallback (`CONFIG_XNU_ARM64_16K_PAGES=n`, `CONFIG_XNU_NATIVE_CS_HASH_CACHE=y`) |
+| Display pipeline & scanout | SM8550 DPU 9.0 + `GopFramebuffer` (`3048 × 2032 @ 120 Hz`, multi-layer composition, QSEED4, YUV/UBWC 4.0 direct scanout, bidirectional GPU/DPU sync, and 120 Hz VBLANK-anchored pacing; linear baseline `NGP_BGRX8888`, `stride = 12192`, `24,774,144 B`) |
 | Linear texture alignment | `BGRA8 = 256 B`, `RGBA16F = 512 B`, `tex_buf_align_bgra8 = 256 B` |
 | Reference Vulkan capability | Turnip Vulkan `1.4.354` (176 device extensions, supports NV12 / P010 bi-planar formats) |
 
@@ -64,11 +68,12 @@ Data collected on `sheng` (SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×20
 - **Rust owns planning and resource lifecycles**: Unified management of BO/IOVA, `useResource`/`useHeap` residency, heap aliasing, fences, and retirement queues; one core drives both Linux and XNU backends via traits.
 - **C++ owns the A740 PM4 emitter**: Directly `#include`s pinned upstream Mesa generated headers (`a6xx.xml.h`, `adreno_pm4.xml.h`, `fd6_pack.h`) to stay aligned with Turnip and `cffdump` without custom bitfield drift; all writes go through a bounds-checked `IbWriter`, with no planner state leaking into C++.
 - **BusyBox initramfs (Linux) as tablet microbenchmark & regression target**: Fast RAM boot free of desktop interference; native `pm4-runner` is statically linked with musl, while reference `turnip-runner` runs as a separate process under `/opt/turnip` to prevent library state cross-contamination.
+- **16 KiB CPU + 4 KiB GPU hybrid page table and SM8550 DPU 9.0 details**: See [HYBRID_PAGE_TABLE_AND_DPU.md](HYBRID_PAGE_TABLE_AND_DPU.md) (default `sheng` profile `CONFIG_XNU_ARM64_16K_PAGES=y` and `CONFIG_XNU_NATIVE_CS_HASH_CACHE=n` bridged by `ArmSmmu4K` into 4×4 KiB SMMU leaves, optional 4 KiB CPU compile profile, and DPU 9.0 multi-layer/QSEED4/YUV/UBWC 4.0/bidirectional sync/120 Hz pacing).
 - **macOS Bundle linking & SPI details**: See [MACOS_METAL_BUNDLE_CONTRACT.md](MACOS_METAL_BUNDLE_CONTRACT.md).
 
 ## 3. Seven Upfront Engineering Contracts
 
-1. **Linux vs. XNU backend isolation**: The planner operates only on `ResourceToken`, `GpuAddress(va, address_space_generation)`, `FenceToken(backend_kind, ctx_id, generation)`, and `VisibilityContract`. Each backend implements six primitives—`allocate/import/map`, `make_gpu_visible`, `make_cpu_visible`, `submit`, `wait`, `retire`—and independently validates GMEM/UBWC eligibility.
+1. **Linux vs. XNU backend isolation**: The planner operates only on `ResourceToken`, `GpuAddress(va, address_space_generation)`, `FenceToken(backend_kind, ctx_id, generation)`, and `VisibilityContract`. Each backend implements six primitives (`allocate/import/map`, `make_gpu_visible`, `make_cpu_visible`, `submit`, `wait`, `retire`) and independently validates GMEM/UBWC eligibility.
 2. **Pointer-free versioned `CommandBatch` ABI**: Batch header holds `magic | abi_major | abi_minor | total_bytes | header_bytes | feature_bits | backend_kind | address_space_generation | batch_id | command_count | resource_count | reloc_count | fence_count | checksum`. All internal tables use relative offsets; C++ consumes batches read-only and owns no resources.
 3. **Proactive legal segmentation in `IbWriter`**: Checks worst-case packet length and BO/submission limits before emitting, splits only at legal cut points with cross-IB register restore and barriers, never splits unconditionally mid-render-pass, and returns `UnsplittablePass` when unsplittable. All unit tests run with ASan/UBSan and verify against `cffdump`.
 4. **ObjC++ encoding and lease retirement**: Encoding writes only to the current encoder's immutable `CommandPlan` without per-draw Rust FFI calls; `commit` binds a `ResourceLease` and `FenceToken`; GPU completion events drive unified `retire`, handling submission failures, GPU resets, and WindowServer restarts. Rust wraps FFI entrypoints in `catch_unwind` so panics never cross FFI.
@@ -86,7 +91,7 @@ Data collected on `sheng` (SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×20
 - **Phase 2 (Core contracts & dual-backend Compute/Blit)**: Freeze the 4 schemas, land native Compute/Blit on Linux, and bring up XNU parallel verification immediately once Linux passes (no silent fallback to legacy backends).
 - **Phase 3 (8-level incremental 3D pipeline replacement)**: Progress sequentially through `Sysmem 3D` → `GMEM Binning & Resolve` → `UBWC` → `IOSurface & Display Scanout Sync` → `MSAA 4x / YCbCr / EDR` → `Indirect / Swizzle / Heap Aliasing` → `Multi-Queue Fence/Event` → `Continuous WindowServer Desktop`.
 - **Phase 4 (Offline precompilation & full caching)**: Cache keys cover `device/chip`, `compiler_rev`, `shader_abi`, `function_constants`, `attachment_formats`, `sample_count`, `linked_functions`, `resource_layout`, `specialization`, and `driver_feature_bits`.
-- **Phase 5 (Counter-driven 120 Hz optimization)**: Execute in order—"eliminate redundant resolves/cache maint → fix GMEM cost model → complete UBWC loop → legal pass fusion → cut CPU submission tax → tile/FP16/IR3 micro-tuning"—emitting a 9-dimension comparison report at each step.
+- **Phase 5 (Counter-driven 120 Hz optimization)**: Execute in order ("eliminate redundant resolves/cache maint → fix GMEM cost model → complete UBWC loop → legal pass fusion → cut CPU submission tax → tile/FP16/IR3 micro-tuning"), emitting a 9-dimension comparison report at each step.
 - **Phase 6 (End-to-end macOS final sign-off)**: Cover Safari/Chromium/Electron (ANGLE/Dawn Metal), WebGL/WebGPU, H.264/HEVC/P010 YCbCr video, 8-hour idle + 2-hour mixed soak stability, 100 injected GPU resets with clean continuation, and 4-phase thermal steady-state power/frequency telemetry.
 
 ### 4.2 Three-Tier 120 Hz Acceptance Thresholds

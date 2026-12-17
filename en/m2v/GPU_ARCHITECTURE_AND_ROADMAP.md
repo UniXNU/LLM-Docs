@@ -2,6 +2,9 @@
 
 > **Language**: [简体中文](../../m2v/GPU_ARCHITECTURE_AND_ROADMAP.md) | English
 
+> [!WARNING]
+> **Deprecated / Legacy Reference (Not Recommended for New Ports)**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and archived for historical reference only. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all new ports and active development.
+
 This document records the phased optimization methodology, gating rules, and 4 core system mechanisms resolved during this cycle on `sheng` (Adreno 740, `3048×2032 @ 120 Hz`, macOS 27.3 `26C5035r`) across `AdrenoMetal → metal2vulkan → Turnip/IR3 → Adreno740 → GopFramebuffer`.
 
 ## 1. Phased Optimization Roadmap and Gating Methodology
@@ -87,9 +90,9 @@ defaults write "$SAFARI_PLIST" WebKitExperimentalPreferPageRenderingUpdatesNear6
 killall cfprefsd 2>/dev/null || true
 ```
 
-## 6. Next Stage: `m2v` High-ROI Incremental Native-ization (N0–N4)
+## 6. Historical Next Stage: `m2v` High-ROI Incremental Hot-Path Native Migration (N0–N4)
 
-Without touching the standalone `NativeAdrenoMetalV2` repository, the next stage on the `m2v` mainline follows a "cold/hot split + selective native replacement of highest-ROI hot paths" model rather than a full runtime rewrite:
+Without touching the standalone `NativeAdrenoMetalV2` repository, the archived next stage on the legacy `m2v` track followed a "cold/hot split + selective native replacement of highest-ROI hot paths" model rather than a full runtime rewrite (now superseded by mainline `NativeMetal`):
 
 - **N0**: Collect per-CB correlated traces and wired-memory peak attribution; freeze POD batch schema and `MetalPipelineLayout` / `tu_darwin_metal_*` contracts.
 - **N1 (First Strike)**: Frontend POD command batching + batched FFI (`nmb_render_encode_batch`) + semantically sound binding deduplication (`m2v-cmd-batch=0/1`).

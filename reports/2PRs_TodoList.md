@@ -30,8 +30,8 @@
 
 ## 一、已合入上游（仅回归核对，无需再合）
 
-- [x] **[metal2vulkan #1](https://github.com/UniXNU/metal2vulkan/pull/1)** — Pipeline Cache 共享与参数布局查询（已合入 `development@edfe6cad9`）
-- [x] **[AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)** — Phigros 命令缓冲死锁修复（已合入 `main@1b96b83c`）
+- [x] **[metal2vulkan #1](https://github.com/UniXNU/metal2vulkan/pull/1)**：Pipeline Cache 共享与参数布局查询（已合入 `development@edfe6cad9`）
+- [x] **[AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)**：Phigros 命令缓冲死锁修复（已合入 `main@1b96b83c`）
   - [ ] 实机补测：Phigros 及 macOS 桌面高并发命令缓冲调度无死锁/卡死回归
 
 ---

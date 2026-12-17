@@ -2,17 +2,16 @@
 
 > **Language**: [简体中文](../CONTRIBUTING.md) | English
 
-These guidelines apply to the `UniXNU/LLM-Docs` repository and to all human developers and AI collaborators contributing GPU or display-stack changes across the `UniXNU` organization. Covered repositories include, but are not limited to, `UniXNU/AdrenoMetal`, `UniXNU/Adreno740`, `UniXNU/GopFramebuffer`, `UniXNU/DarwinBoot`, `UniXNU/uefi-sheng`, `UniXNU/UniXNU-sheng`, `UniXNU/UniXNU`, and subsequent native graphics driver repositories.
+These guidelines apply to the `UniXNU/LLM-Docs` repository and to all human developers and AI collaborators contributing GPU, display, or SMMU/page-table changes across the `UniXNU` organization. Covered repositories include, but are not limited to, mainline repositories `UniXNU/NativeMetal`, `UniXNU/Adreno740`, `UniXNU/ArmSmmu4K`, `UniXNU/GopFramebuffer`, `UniXNU/DarwinBoot`, `UniXNU/uefi-sheng`, `UniXNU/UniXNU-sheng`, `UniXNU/UniXNU`, and the deprecated legacy repository `UniXNU/AdrenoMetal`.
 
 ## 1. Pre-Work Search
 
 Before writing code or opening a PR, search existing docs by symptom, component name, boot-arg, symbol, or exact error string:
 
-- Current `m2v` progress and pending verifications: [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)
-- Architecture constraints, optimization roadmap, and deferred designs: [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md), [m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)
+- Active mainline `NativeMetal` architecture, progress, contracts, and local verification reports: [native-metal/README.md](native-metal/README.md), [native-metal/TODO_TRACKER.md](native-metal/TODO_TRACKER.md), [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md), [reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)
+- 16 KiB CPU + 4 KiB GPU hybrid page table and SM8550 DPU 9.0 architecture: [native-metal/HYBRID_PAGE_TABLE_AND_DPU.md](native-metal/HYBRID_PAGE_TABLE_AND_DPU.md)
 - Boot arguments, process environment variables, and rollback settings: [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
-- Development, troubleshooting, and review focus areas: [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)
-- Native driver progress, architecture, contracts, and local verification reports: [native-metal/README.md](native-metal/README.md), [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md), [reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)
+- Legacy reference (deprecated `m2v/`, not recommended for new ports): [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md), [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md), [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md), [m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)
 
 When a related record is found, verify the applicable commit SHA, device model, OS build, and test conditions first. If the baseline has changed and requires re-testing or a different approach, explicitly document how the new record differs from prior conclusions.
 
@@ -32,29 +31,31 @@ Typo fixes or single-repo non-behavioral tweaks do not require a new report; upd
 
 ## 3. File Ownership and Update Locations
 
-Maintain a single source of truth: active boot-args and `NativeMetal` process environment variables belong in `m2v/GPU_BOOT_ARGS_REFERENCE.md`, current `m2v` progress belongs in `m2v/TODO_TRACKER.md`, and current `native-metal` progress belongs in `native-metal/TODO_TRACKER.md` and `native-metal/README.md`. Other pages should use relative links rather than duplicating parallel tables. Every Chinese document at the repository root or subdirectory has a mirrored English edition under `en/` at the same relative path; keep both languages and their top language-switch links in sync.
+Maintain a single source of truth: active mainline `NativeMetal` progress belongs in `native-metal/TODO_TRACKER.md` and `native-metal/README.md`; the 16 KiB CPU + 4 KiB SMMU hybrid page table and SM8550 DPU 9.0 design belongs in `native-metal/HYBRID_PAGE_TABLE_AND_DPU.md`; active boot-args and `NativeMetal` process environment variables belong in `m2v/GPU_BOOT_ARGS_REFERENCE.md`; deprecated `m2v/` documents are kept for legacy reference only and must not be used for new ports. Other pages should use relative links rather than duplicating parallel tables. Every Chinese document at the repository root or subdirectory has a mirrored English edition under `en/` at the same relative path; keep both languages and their top language-switch links in sync.
 
 | File | Scope and Update Trigger |
 | --- | --- |
-| `README.md` (`en/README.md`) | Repository index and guideline entry; update whenever documents are added, renamed, or removed |
+| `README.md` (`en/README.md`) | Repository index and guideline entry; update whenever documents are added, renamed, or removed (zero orphan files) |
 | `CONTRIBUTING.md` (`en/CONTRIBUTING.md`) | Progress-update rules, PR `Draft` gate, and documentation maintenance guidelines |
-| `m2v/TODO_TRACKER.md` | Current `m2v` milestone status, blockers, and pending verification items; keep concise conclusions linked to detailed evidence |
-| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | Parse sites, upstream defaults, local defaults, valid ranges, and verified rollback settings for kernel boot-args and process environment variables; label unmerged entries clearly without overwriting upstream defaults |
-| `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` | `m2v` architecture design, stage gates, optimization roadmap, and disproven/deferred design boundaries |
-| `m2v/NATIVE_HOTPATH_ROADMAP.md` | `m2v` high-ROI incremental native-ization (N0–N4) contracts, parallel tracks, and acceptance gates |
-| `m2v/GPU_DEVELOPMENT_GUIDE.md` | Reusable profiling, build/unit-test workflows, recurring review defects, multi-repo merge order, and troubleshooting tables |
-| `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md` | Point-in-time milestone summary and on-device verification snapshot; preserve as a historical snapshot rather than continually rewriting old snapshots |
-| `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` | Cross-repo source audit and boundary verification snapshot |
-| `m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md` | Dependencies, verification evidence, and release gates for the Uke Genshin Impact upstream review series |
-| `native-metal/README.md` | Native `Metal → Adreno 740` architecture, hardware baseline, phased roadmap, and prototype conclusions |
-| `native-metal/TODO_TRACKER.md` | Native driver progress, PR merge log, confirmed negative results, and follow-up optimization items |
+| `native-metal/README.md` | Mainline native `Metal → Adreno 740` architecture, hardware baseline, phased roadmap, and acceptance criteria |
+| `native-metal/HYBRID_PAGE_TABLE_AND_DPU.md` | Snapdragon 16 KiB CPU + Adreno 4 KiB SMMU (`ArmSmmu4K`) hybrid page table architecture, optional 4 KiB CPU build profile, and SM8550 DPU 9.0 display pipeline |
+| `native-metal/TODO_TRACKER.md` | Mainline native driver progress, PR merge log, confirmed negative results, and follow-up optimization items |
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | Native Metal Bundle discovery, signing, SPI, kernel ABI, and compilation/linking contract |
-| `native-metal/M2V_REFERENCE_BASELINE.md` | Measured `m2v` metrics, memory/BO footprint, app compatibility, and 120 Hz system pitfall baseline for NativeGPU comparison |
-| `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | Point-in-time native driver bringup and hardware performance report snapshot |
 | `native-metal/SHENG_120FPS_ROADMAP.md` | Remaining proposals, standalone prototype, and qualification gates for sustained `≥118 FPS` and native 3K `≥90 FPS` Minecraft on `sheng` |
+| `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | Point-in-time mainline native driver bringup and hardware performance report snapshot |
+| `native-metal/M2V_REFERENCE_BASELINE.md` | Historical `m2v` metrics, memory/BO footprint, app compatibility, and 120 Hz system pitfall baseline for `NativeMetal` comparison |
+| `native-metal/reviews/*.md` | `NativeMetal` milestone audits, pruning specs, and the 120 Hz limit optimization playbook |
 | `reports/SHENG_MC120_OPTIMIZATION_REPORT.md` | `sheng` Minecraft R1–R12 locally verified optimization report, four-repo commits, per-round comparisons, and negative results (pending upstream) |
 | `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU R1–R16 on-device snapshot, optimization checklist, and measured acceptance results |
 | `reports/2PRs_TodoList.md` | Per-group host check, hardware validation, and upstream merge checklist for the 28 locally integrated PRs |
+| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | Parse sites, upstream defaults, local defaults, valid ranges, and verified rollback settings for shared kernel boot-args and process environment variables; label unmerged entries clearly without overwriting upstream defaults |
+| `m2v/TODO_TRACKER.md` (Deprecated) | Archived `m2v` milestone status, blockers, and historical verification items |
+| `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` (Deprecated) | Archived `m2v` architecture design, stage gates, and disproven/deferred design boundaries |
+| `m2v/NATIVE_HOTPATH_ROADMAP.md` (Deprecated) | Archived `m2v` incremental hot-path native migration (N0–N4) roadmap, superseded by `NativeMetal` |
+| `m2v/GPU_DEVELOPMENT_GUIDE.md` (Deprecated) | Archived `m2v` profiling, build/unit-test workflows, recurring review defects, and troubleshooting tables |
+| `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md` (Deprecated) | Archived `m2v` milestone summary and on-device verification snapshot; preserve as a historical snapshot |
+| `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` (Deprecated) | Archived cross-repo source audit and boundary verification snapshot |
+| `m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md` (Deprecated) | Archived dependencies, verification evidence, and release gates for the Uke Genshin Impact upstream review series |
 
 ## 4. Separate Progress Status from Verification Evidence
 
@@ -78,13 +79,13 @@ Follow these rules when recording conclusions:
 
 Failed experiments, performance regressions, reverted changes, deferred designs, and hardware/closed-source OS limits that inform future technical decisions must be recorded as reusable negative results:
 
-- Put a one-line conclusion with a link in the progress tracker, and place detailed evidence in `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md`, `m2v/GPU_DEVELOPMENT_GUIDE.md`, `native-metal/README.md`, or the current report.
+- Put a one-line conclusion with a link in the progress tracker, and place detailed evidence in `native-metal/README.md`, `native-metal/TODO_TRACKER.md`, `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md`, `m2v/GPU_DEVELOPMENT_GUIDE.md`, or the current report.
 - Each negative result must include at minimum: goal and applicable code baseline, method and test conditions, observed results and evidence links, conclusion boundaries, and what changed conditions would justify retrying.
 - Routine parameter tuning or inconclusive temporary experiments do not need archiving.
 
 ## 6. Writing, Sanitization, and Commit Conventions
 
-- **Writing style**: Concise AOSP style with short, direct sentences; state what it is first, then how to use it. Maintain both Simplified Chinese (root paths) and English (`en/` mirror) in sync. Do not restate in prose what tables or code blocks already make clear; avoid vague disclaimers or non-actionable boilerplate.
+- **Writing style**: Concise AOSP style with short, direct sentences; state what it is first, then how to use it. Maintain both Simplified Chinese (root paths) and English (`en/` mirror) in sync. Do not restate in prose what tables or code blocks already make clear; avoid vague disclaimers or non-actionable boilerplate; avoid em dashes (`U+2014` or HTML `mdash` entities) in prose.
 - **Canonical identifiers**: Write repositories as `org/repo`, use full PR URLs, preserve full commit SHAs whenever possible (short SHAs only for display shorthand), and clearly distinguish development commits, PR heads, and merge commits. Keep paths, symbols, parameters, and exact error strings verbatim; define project-specific abbreviations on first use.
 - **Executable commands**: Separate runnable commands from external parameters. When a command depends on external paths or environment configuration, explain the required environment variables before the code block and do not embed angle-bracket placeholders inside executable shell blocks.
 - **Sanitization**: Never include personal usernames, local absolute paths, SSH hosts/ports/keys, device serial numbers, credentials, session transcripts, or personal workspace/tool/model identifiers unrelated to technical conclusions. Keep real device models, OS versions, repo-relative paths, and test conditions needed for reproduction.
@@ -115,8 +116,8 @@ Select applicable fields as needed:
 ## LLM-Docs Progress Sync
 
 - Linked Docs PR / Commit: Link to the corresponding UniXNU/LLM-Docs PR or merge commit
-- Updated Files: List modified files (e.g., `m2v/TODO_TRACKER.md`, `m2v/GPU_BOOT_ARGS_REFERENCE.md`, or `native-metal/README.md`, plus `en/` mirrors)
-- Self-Test Status & Executor: Agent / Human — Pass / Incomplete (keep PR in `Draft` and do not mark `Ready for Review` until passing)
+- Updated Files: List modified files (e.g., `native-metal/TODO_TRACKER.md`, `native-metal/README.md`, `native-metal/HYBRID_PAGE_TABLE_AND_DPU.md`, or `m2v/GPU_BOOT_ARGS_REFERENCE.md`, plus `en/` mirrors)
+- Self-Test Status & Executor: Agent / Human (Pass / Incomplete; keep PR in `Draft` and do not mark `Ready for Review` until passing)
 - Verified Scope: Build / Unit Tests / Hardware (specify device, OS version, and unverified items)
 ```
 
@@ -125,5 +126,5 @@ Select applicable fields as needed:
 1. **PR `Draft` gate respected**: PRs that have not passed scope-appropriate self-testing by an Agent or human developer remain in `Draft` and are not marked `Ready for Review`.
 2. **Status matches evidence**: Progress status and itemized verification results are separated; design inference, build pass, or unit-test pass are never reported as hardware pass.
 3. **PR and cross-repo links complete**: GPU code PR and `LLM-Docs` PR are cross-linked; multi-repo dependencies list per-repo status and backfill merge SHAs once merged.
-4. **Linked files and bilingual mirror in sync**: Added, modified, or **default-changed** kernel boot-args (including existing flags) and process environment variables are synced to `m2v/GPU_BOOT_ARGS_REFERENCE.md`; added or renamed documents are synced to `README.md`; Chinese root docs and `en/` mirrors remain aligned.
-5. **Links and sanitization pass**: All relative links resolve, commands are directly runnable, and no local paths, device serial numbers, credentials, or extraneous tool identifiers are leaked.
+4. **Linked files and bilingual mirror in sync**: Added, modified, or **default-changed** kernel boot-args (including existing flags) and process environment variables are synced to `m2v/GPU_BOOT_ARGS_REFERENCE.md`; added or renamed documents are synced to `README.md` (zero orphan files); Chinese root docs and `en/` mirrors remain aligned.
+5. **Links and sanitization pass**: All relative links resolve, commands are directly runnable, zero em dashes remain, and no local paths, device serial numbers, credentials, or extraneous tool identifiers are leaked.

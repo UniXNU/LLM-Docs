@@ -2,6 +2,9 @@
 
 > **Language**: [简体中文](../../m2v/M2V_GPU_REPORT_2026-11-29.md) | English
 
+> [!WARNING]
+> **Deprecated / Legacy Reference (Not Recommended for New Ports)**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and archived for historical reference only. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all new ports and active development.
+
 This report summarizes on-device verification results for `m2v + Turnip + Adreno740 + GopFramebuffer` optimizations (M1–M5.2) and Phase 2 targeted fixes (M5–M8) on `sheng` (Xiaomi Pad 6S Pro, 8 GiB LPDDR5X, SM8550-AB, Adreno 740 `FD740`, `3048×2032 @ 120 Hz`, macOS 27.3 `26C5035r`), together with post-`m52` code increments and the 7-repo upstream merge status.
 
 ## 1. Verification Scope and Status Boundaries

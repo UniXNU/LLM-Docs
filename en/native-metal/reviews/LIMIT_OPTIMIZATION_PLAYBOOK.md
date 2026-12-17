@@ -19,7 +19,7 @@
 
 ## 2. ROI-Prioritized Optimization Backlog (Data-Driven After `nm01`)
 
-### Tier 1 — Eliminate Structural GPU Bandwidth & Tile Overhead (Largest GPU Frame-Time Gains)
+### Tier 1: Eliminate Structural GPU Bandwidth & Tile Overhead (Largest GPU Frame-Time Gains)
 
 | ID | Optimization | Reference | Current `f617c53` Gap | Target Gain & Verification |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@
 | **OPT-NM3** | **Broader Intra-CB Pass Fusion + Transient `DontCare` Attachment Lifetime Pruning** | Switch `TegraGM20BMetalPassFusion.h` + `attachment_lifetime.h` | `fuse_legal_intra_cb_gmem_passes` currently covers only non-feedback identical-target GMEM pairs; combined with **OPT-NM1**, fuse more Liquid Glass / shadow chains and ensure transient blur targets stay `DontCare` + UBWC4 with zero unnecessary DRAM writeback. | Beat `m2v` on `obs5_blur_chain_offscreen` (`< 2.256 ms`) and `obs5_pass_fusion_plain_1k` (`< 0.372 ms`). |
 | **OPT-NM4** | **Full UBWC4 Closure & `LRZ` (Low-Resolution Z)** | Mesa Turnip `tu_lrz.cc` + `fdl6_layout` | Audit UBWC4 adoption on private textures / blur intermediate RTs / depth targets across desktop & Chrome/WebGPU; enable `GRAS_LRZ_CNTL` / `LRZ_BUFFER_BASE` for depth-tested 3D/WebGPU workloads. | Lower DDR bandwidth on `obs5_blur_chain_3k` and heavy 3D/WebGPU scenes. |
 
-### Tier 2 — Eliminate CPU Recording, ObjC++, FFI & PM4 Emission Tax (Lock 120 Hz `P99 ≤ 8.5 ms`)
+### Tier 2: Eliminate CPU Recording, ObjC++, FFI & PM4 Emission Tax (Lock 120 Hz `P99 ≤ 8.5 ms`)
 
 | ID | Optimization | Reference | Current `f617c53` Gap | Target Gain & Verification |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@
 | **OPT-NM7** | **Zero-Alloc ObjC++ Hot Path (Encoder/CB Object Pool + `UseMemo` + `objc_layout.h`)** | Switch `object_pool.h` (`gm20bPoolInstances`), `use_memo.h` (64-entry epoch cache), `objc_layout.h` (direct ivar offsets) | Heavy 128-pass `WindowServer` frames still incur repeated `NMV2RenderCommandEncoder` / `NMV2CommandBuffer` alloc/dealloc, ARC retain/release, `NSMutableArray`/`NSMutableSet` dedup, and ~100+ `objc_msgSend` descriptor getters per pass. | Push `WindowServer` `c_mtl` well below `m2v` (`0.09–1.72 ms` -> `< 0.5 ms`) and approach zero steady-state hot-path `malloc`s per frame. |
 | **OPT-NM8** | **Coarse-Grained `CommandPlan` FFI Batching + Lock-Free Submit Handoff** | `README.md` Contract 4 + Switch `handoff_queue.h` / `word_wait.h` (`UL_UNFAIR_LOCK` inheriting `CARender` RT priority) | `NMV2Blit/Compute/RenderEncoder` still issue per-operation `nm_v2_batch_*` FFI calls; also A/B inline commit vs lock-free async submit handoff for `WindowServer` `P95/P99`. | Remove FFI boundary churn and submit-thread priority decay; lift `window_fullscreen_cycle` / `dock_minimize_cycle` / `window_drag` FPS. |
 
-### Tier 3 — Shader IR3 / Cache / Memory Tightening
+### Tier 3: Shader IR3 / Cache / Memory Tightening
 
 | ID | Optimization | Reference | Key Audit Checks | Target Gain |
 | --- | --- | --- | --- | --- |

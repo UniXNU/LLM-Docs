@@ -30,8 +30,8 @@ Completed local static pre-checks:
 
 ## 1. Already Merged Upstream (Regression Check Only)
 
-- [x] **[metal2vulkan #1](https://github.com/UniXNU/metal2vulkan/pull/1)** — Pipeline cache sharing and argument buffer layout lookup (merged on `development@edfe6cad9`)
-- [x] **[AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)** — Command buffer monitor deadlock fix (merged on `main@1b96b83c`)
+- [x] **[metal2vulkan #1](https://github.com/UniXNU/metal2vulkan/pull/1)**: Pipeline cache sharing and argument buffer layout lookup (merged on `development@edfe6cad9`)
+- [x] **[AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)**: Command buffer monitor deadlock fix (merged on `main@1b96b83c`)
   - [ ] Hardware regression: verify Phigros and concurrent macOS desktop command buffer scheduling run without deadlocks
 
 ---

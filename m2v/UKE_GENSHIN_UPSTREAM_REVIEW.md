@@ -2,6 +2,9 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md)
 
+> [!WARNING]
+> **已弃用 / 历史参考（不建议新移植采用）**：`m2v`（`metal2vulkan` + Turnip + `AdrenoMetal`）路线已退出主线，本文仅作历史对照归档。新平台移植与持续开发请基于主线 **`NativeMetal`**（见 [../native-metal/README.md](../native-metal/README.md)）。
+
 | 维度 | 状态 |
 | --- | --- |
 | 平台 | Xiaomi Pad7／SM7675／Adreno732，iPadOS27.0.1 24A446 |

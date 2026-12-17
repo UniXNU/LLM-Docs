@@ -80,7 +80,7 @@
   - **`Obs5Bench 9/9 PASS`** (`7shapes_exact_tol_0`); `obs5_blur_chain_3k_window` **`119.50 FPS`** (`P50 = 8.344 ms`); `[mfb lag] bin0` `81.67%` (`97.5–99.0%` display IRQ).
   - **Chrome 158/159 Liquid-Glass (well above `m2v` `43.80 FPS` best)**:
     - R14 `nm-desktop-r14`: `chrome_complex_scroll = 50.01 FPS`, `chrome_complex_warm = 359 ms`, `0` `exit(34)`, `0` hangs/faults.
-    - **R16 `nm-desktop-r16` (final Simplified Chinese desktop run)**: **`chrome_complex_scroll = 49.97 FPS` (span `50.28 FPS`)**, `200/203` distinct frames (**`1.48%` dup — all-time low**), `P50 = 16.767 ms`, `drops = 0`, pixel check `PASS` (**`+6.17 FPS / +14.1%`** over `m2v` `43.80 FPS`); **`0` `exit(34)`**, `0` Chrome GPU crashes.
+    - **R16 `nm-desktop-r16` (final Simplified Chinese desktop run)**: **`chrome_complex_scroll = 49.97 FPS` (span `50.28 FPS`)**, `200/203` distinct frames (**`1.48%` dup, all-time low**), `P50 = 16.767 ms`, `drops = 0`, pixel check `PASS` (**`+6.17 FPS / +14.1%`** over `m2v` `43.80 FPS`); **`0` `exit(34)`**, `0` Chrome GPU crashes.
   - **Stage Manager & Driver Health (R16 `nm-desktop-r16`)**:
     - Stage Manager `7/8 PASS` (Finder `stage_switch_4 = 39.35`, `stage_switch_6 = 46.57`, `stage_switch_8 = 41.10 FPS`, `P50 = 16.55–16.69 ms`; `stage_switch_2` reported transient `outVisible=1` recovering cleanly to `inVisible=1 outVisible=0` at `+0.5s`, zero visual corruption).
     - **`Method 21 (SubmitNative)`**: `5,744` calls, `0` failures, **`175 us/submit`** average (all-time fastest, `-18.6%` vs. R14 `215 us/submit`); `sskip = 14,081 BOs / 29.7 GiB`.

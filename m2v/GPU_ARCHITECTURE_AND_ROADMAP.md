@@ -2,6 +2,9 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)
 
+> [!WARNING]
+> **已弃用 / 历史参考（不建议新移植采用）**：`m2v`（`metal2vulkan` + Turnip + `AdrenoMetal`）路线已退出主线，本文仅作历史对照归档。新平台移植与持续开发请基于主线 **`NativeMetal`**（见 [../native-metal/README.md](../native-metal/README.md)）。
+
 本文档记录 `sheng`（Adreno 740，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）上 `AdrenoMetal → metal2vulkan → Turnip/IR3 → Adreno740 → GopFramebuffer` 路径的分阶段优化方法、门禁原则，以及本周期解决的 4 项核心系统机制。
 
 ## 1. 分阶段优化路线与门禁方法
@@ -89,7 +92,7 @@ killall cfprefsd 2>/dev/null || true
 
 ## 6. 下一阶段：`m2v` 链路高 ROI 渐进原生化（N0–N4）
 
-在保持 `NativeAdrenoMetalV2` 独立演进的前提下，`m2v` 主线下一阶段按「冷热分离 + 渐进替换最高 ROI 热路径」推进，不重写整套运行时：
+在保持 `NativeAdrenoMetalV2` 独立演进的前提下，历史 `m2v` 路线原规划按「冷热分离 + 渐进替换最高 ROI 热路径」推进（现已被主线 `NativeMetal` 取代），不重写整套运行时：
 
 - **N0**：补齐每 CB 关联 trace 与 Wired 峰值拆解，冻结 POD 批格式与 `MetalPipelineLayout` / `tu_darwin_metal_*` 契约。
 - **N1（第一刀）**：前端 POD 批量命令流 + 批量跨 FFI（`nmb_render_encode_batch`）+ 语义等价绑定去重（开关 `m2v-cmd-batch=0/1`）。

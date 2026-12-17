@@ -2,6 +2,9 @@
 
 > **Language**: [简体中文](../../m2v/TODO_TRACKER.md) | English
 
+> [!WARNING]
+> **Deprecated / Legacy Reference (Not Recommended for New Ports)**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and archived for historical reference only. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all new ports and active development.
+
 - **Last Updated**: 2026-12-01
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
 - **Test Conditions**: Visual verification uses native CDC serial captures taken outside timed windows; frame rate is measured from `GopFramebuffer` `CTL_FLUSH` display-confirmed distinct-content full-window FPS plus P50/P95/P99; stale windows and `Saved Application State` are cleared before/after runs; GPU clock is locked to `680 MHz` via `gpu-dcvs-min=8`
@@ -34,7 +37,7 @@
   - Next steps: Backfill the upstream `Switch` source list, quantitative performance comparisons, and hardware regression data; M9.4 full-package regression should cover system-wide 120 fps scenarios
 - [ ] **M9.4 (Pending: Post-Merge Full-Package Hardware Regression)**: Build a `sheng` RAM-boot image from merged `origin/main` and verify on hardware: (1) PCQQ hardware GPU rendering and CDC capture; (2) M6.5 on-device `vm_stat` / descriptor pool memory usage; (3) `GopFramebuffer@96c18349` CDC snapshot-lock regression
 
-## Phase 4: `m2v` Pipeline High-ROI Incremental Native-ization (N0–N4)
+## Phase 4: `m2v` Pipeline High-ROI Incremental Hot-Path Native Migration (N0–N4, Archived)
 
 See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetry, architecture contracts, parallel workstreams, and acceptance gates (does not touch the standalone `NativeAdrenoMetalV2` repository).
 

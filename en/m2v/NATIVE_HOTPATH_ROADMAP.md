@@ -1,8 +1,11 @@
-# `m2v` Pipeline High-ROI Incremental Native-ization Roadmap (N0–N4)
+# `m2v` Pipeline High-ROI Incremental Hot-Path Native Migration Roadmap (N0–N4)
 
 > **Language**: [简体中文](../../m2v/NATIVE_HOTPATH_ROADMAP.md) | English
 
-This document defines the incremental native-ization roadmap for the **`AdrenoMetal → metal2vulkan → Turnip (mesa-work) → Adreno740 → GopFramebuffer`** mainline on `sheng` (Xiaomi Pad 6S Pro, SM8550-AB, Adreno 740, `3048×2032 @ 120 Hz`, macOS 27.3 `26C5035r`).
+> [!WARNING]
+> **Deprecated / Legacy Reference (Not Recommended for New Ports)**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and archived for historical reference only. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all new ports and active development.
+
+This document defines the archived incremental hot-path native migration roadmap for the legacy **`AdrenoMetal → metal2vulkan → Turnip (mesa-work) → Adreno740 → GopFramebuffer`** track on `sheng` (Xiaomi Pad 6S Pro, SM8550-AB, Adreno 740, `3048×2032 @ 120 Hz`, macOS 27.3 `26C5035r`). This plan has been superseded by the mainline `NativeMetal` driver.
 
 - **Scope Boundary**: Do not modify the standalone `NativeAdrenoMetalV2` repository. Avoid a from-scratch full rewrite; selectively replace only the highest-ROI, cleanly bounded hot paths with direct native execution.
 - **Current Status**: `Planned / Pending`; `Build: Not verified`, `Unit tests: Not verified`, `Hardware: Not verified` (`Evidence type: 46-minute hardware baseline telemetry + architectural design`).
@@ -59,7 +62,7 @@ Shared foundation: single tu_bo / GPU VA / unified submit arbiter / fence / Meth
    - Presentation sync adjustments (separate toggle)
    - GPU fault/reset recovery must fall back cleanly to the existing `m2v/Turnip` path.
 
-## 3. Top-4 High-ROI Incremental Native-ization Roadmap (N0 → N4)
+## 3. Top-4 High-ROI Incremental Hot-Path Native Migration Roadmap (N0 → N4)
 
 Milestones share versioned contracts and telemetry; development can proceed in parallel and each change requires an independent A/B test.
 

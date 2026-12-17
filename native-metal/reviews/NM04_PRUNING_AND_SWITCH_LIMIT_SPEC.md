@@ -24,7 +24,7 @@
 
 ## 2. Switch iPadOS × Mesa Turnip `nm04` 极限架构蓝图（按 ROI 排序）
 
-### 架构 1（GPU 侧最大单点收益）：`OPT-NM2` — A740 硬件 VSC Visibility Stream Binning
+### 架构 1（GPU 侧最大单点收益）：`OPT-NM2` (A740 硬件 VSC Visibility Stream Binning)
 - **现状痛点**：即便 `OPT-NM1`（`nm03`）把 `[[color(0)]]` 拉回 GMEM + IB2，当前 `emitter.cpp` 仍**全程硬编码 `CP_SET_VISIBILITY_OVERRIDE = 1`（无 VSC Binning）**，导致 3048×2032 桌面（16–48 个 Tile）上 **每个 Tile 都把全屏 200+ 个 Draw 全部跑一遍 VS + 光栅裁剪**！
 - **Turnip 85fda3b36405 精准落地设计**：
   - 设备级按需分配 1 组持久化 VSC BO（`prim_strm` + `draw_strm` + `vsc_size_buf`，复用 `tu_cmd_buffer.cc:2758` `update_vsc_pipe` 几何计算，32 pipe 覆盖 3048×2032 仅需 ~1–2 MiB）。

@@ -2,6 +2,9 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/GPU_SOURCE_AUDIT_2026-11-29.md)
 
+> [!WARNING]
+> **已弃用 / 历史参考（不建议新移植采用）**：`m2v`（`metal2vulkan` + Turnip + `AdrenoMetal`）路线已退出主线，本文仅作历史对照归档。新平台移植与持续开发请基于主线 **`NativeMetal`**（见 [../native-metal/README.md](../native-metal/README.md)）。
+
 本记录汇总 `sheng` GPU 120 Hz 优化与阶段二修复合并至 `UniXNU` 前的 7 仓源码审计结论、已闭环缺陷验证结果，以及 Chrome 158 TestUFO 稀疏采样 2:1 比例的像素坐标验证。
 
 ## 1. 审计范围与最终基线

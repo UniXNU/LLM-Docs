@@ -66,8 +66,8 @@
 - **根因**：`NativeMetal/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm:17014` 每次 `[[color(0)]]` draw 插入 `nm_v2_batch_barrier` → `NativeMetal/rust/metal-plan/src/batch_builder.rs:2071-L2104` 与 `NativeMetal/cpp/pm4-a740/src/emitter.cpp:1709` 将全部 FB-fetch pass（`obs5_fetch_blend_*` `0` GMEM / `45` SYSMEM，以及控制中心、Dock、Liquid Glass、缩放合成）退化为 **SYSMEM**，绕过 IB2（`emitter.cpp:1186`）并引发逐 draw `CCU_FLUSH + WFI + UCHE_INVALIDATE`；同时 `emitter.cpp:528` 每次 pipeline 绑定均发射全量状态。
 - **分阶段实施顺序**：
   1. **Phase A（`nm03` 立即可做）**：增加轻量 pass 模式 / fallback 原因 / IB1 packet 分类统计；引入 Switch 风格跨 draw/encoder 安全状态与 descriptor 去重（`UseMemo` epoch 租约去重、跳过重复 `emit_render_pipeline_state` / 动态状态）。
-  2. **Phase B（`nm03`/`nm04` 核心大肉 — `OPT-NM1` GMEM 内 `[[color(0)]]`）**：实现 A740 GMEM 内 `TILE6_2` + `GMEM_BASE` 帧缓冲读取（对标 Turnip `tu6_emit_input_attachments`），使控制中心/Dock/Liquid Glass 留在 **GMEM + IB2** 且免逐 draw CCU flush/WFI（保留非 FB 通用 barrier 与 UAV 同步；先过 `obs5_fetch_blend_order/heavy` 像素精确门禁）。
-  3. **Phase C（`nm04`/`nm05` — `OPT-NM2` A740 硬件 VSC Binning）**：在 GMEM FB-fetch 像素稳定后单独 A/B，严格验证 VSC 容量、overflow、双环抢占与小 draw 开销。
+  2. **Phase B（`nm03`/`nm04` 核心收益：`OPT-NM1` GMEM 内 `[[color(0)]]`）**：实现 A740 GMEM 内 `TILE6_2` + `GMEM_BASE` 帧缓冲读取（对标 Turnip `tu6_emit_input_attachments`），使控制中心/Dock/Liquid Glass 留在 **GMEM + IB2** 且免逐 draw CCU flush/WFI（保留非 FB 通用 barrier 与 UAV 同步；先过 `obs5_fetch_blend_order/heavy` 像素精确门禁）。
+  3. **Phase C（`nm04`/`nm05`：`OPT-NM2` A740 硬件 VSC Binning）**：在 GMEM FB-fetch 像素稳定后单独 A/B，严格验证 VSC 容量、overflow、双环抢占与小 draw 开销。
 
 ### P0-5：`nm02` P2 安全加固（顺手合入 `nm03`）
 1. `NativeMetal/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm:9970`：封闭延迟注册 shadow root 与 inline `[cb commit]` 竞态窗口。

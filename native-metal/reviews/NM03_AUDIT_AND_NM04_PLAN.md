@@ -40,7 +40,7 @@
 - **为什么 `nm03` `obs5_fetch_blend_heavy` 快 `-46%`，而 `window_drag` (`5.61→8.44 ms`) 与 `liquid_glass_drag` (`6.30→9.47 ms`) 反而慢 `+3 ms`？**
   - 在 `3048×2032` WindowServer（16–24 个 Tile、几十个分散的小 `[[color(0)]]` 图标/毛玻璃/阴影矩形）上，**无 VSC 分块剔除的 GMEM（`CP_SET_VISIBILITY_OVERRIDE=1`）把全部 Draw 与逐 Draw 的 `emit_a740_gmem_fb_fetch_barrier`（`WFI + CACHE_INVALIDATE7 + WFI`）在每个 Tile 重复回放 16–24 次**（如 20 个 draw × 24 tile = **480 次全管线停顿**！）。
 - **`nm04` 组合拳（一击破局）**：
-  1. **`OPT-NM2` A740 硬件 VSC Visibility Stream Binning**（对标 Turnip `tu_cmd_buffer.cc:2758`，设备级持久 VSC BO，门限 `total_tiles > 1 && draw_count >= 8`，完备 `VSC_OVERFLOW` 回退 + `CP_SET_MARKER` 抢占边界安全）——让每个 Tile 只执行真正落入该 Tile 的 1–3 个 Draw！
+  1. **`OPT-NM2` A740 硬件 VSC Visibility Stream Binning**（对标 Turnip `tu_cmd_buffer.cc:2758`，设备级持久 VSC BO，门限 `total_tiles > 1 && draw_count >= 8`，完备 `VSC_OVERFLOW` 回退 + `CP_SET_MARKER` 抢占边界安全），让每个 Tile 只执行真正落入该 Tile 的 1–3 个 Draw！
   2. **A740 `CP_SET_DRAW_STATE`（Switch `state_segment.h`）**：PSO 创建时一次预编译不变寄存器流到 64 KiB 追加式 BO，每 Draw 绑定从 ~350 dwords 压至 **3 dwords（-99%）**，将 WS IB1 从 `233 KiB` 压至 `< 40 KiB`，并让 VSC 剔除的 Tile 零状态拉取！
   3. **多 Tile GMEM FB-fetch 成本启发式**：当 `total_tiles >= 8` 且未命中 VSC 或 `fb_fetch_barriers * total_tiles` 过高时避免盲目放大 `WFI` 次数。
 

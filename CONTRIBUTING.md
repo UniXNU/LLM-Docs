@@ -2,17 +2,16 @@
 
 > **Language**: 简体中文 | [English](en/CONTRIBUTING.md)
 
-本规范适用于 `UniXNU/LLM-Docs` 仓库，以及向 `UniXNU` 组织提交 GPU 与显示栈相关改动的所有人类开发者与 AI 协作者。覆盖仓库包括但不限于 `UniXNU/AdrenoMetal`、`UniXNU/Adreno740`、`UniXNU/GopFramebuffer`、`UniXNU/DarwinBoot`、`UniXNU/uefi-sheng`、`UniXNU/UniXNU-sheng`、`UniXNU/UniXNU` 及后续原生图形驱动仓库。
+本规范适用于 `UniXNU/LLM-Docs` 仓库，以及向 `UniXNU` 组织提交 GPU、显示与 SMMU/页表相关改动的所有人类开发者与 AI 协作者。覆盖仓库包括但不限于主线图形与显示仓库 `UniXNU/NativeMetal`、`UniXNU/Adreno740`、`UniXNU/ArmSmmu4K`、`UniXNU/GopFramebuffer`、`UniXNU/DarwinBoot`、`UniXNU/uefi-sheng`、`UniXNU/UniXNU-sheng`、`UniXNU/UniXNU`，以及已弃用的历史参考仓库 `UniXNU/AdrenoMetal`。
 
 ## 1. 开发前检索
 
 动工或提 PR 前，按问题现象、组件名、启动参数、符号或报错原文检索现有文档：
 
-- `m2v` 当前进度与待验证项：[m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)
-- 架构约束、优化路线与已暂缓方案：[m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)、[m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)
+- 主线 `NativeMetal` 架构、进度、接口契约与本地实测入口：[native-metal/README.md](native-metal/README.md)、[native-metal/TODO_TRACKER.md](native-metal/TODO_TRACKER.md)、[native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)、[reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)
+- 16 KiB CPU + 4 KiB GPU 混合页表与 SM8550 DPU 9.0 架构：[native-metal/HYBRID_PAGE_TABLE_AND_DPU.md](native-metal/HYBRID_PAGE_TABLE_AND_DPU.md)
 - 启动参数、进程环境变量与回退设置：[m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
-- 开发、排障与审查要点：[m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)
-- 原生驱动进度、方案、接口契约与本地实测入口：[native-metal/README.md](native-metal/README.md)、[native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)、[reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)
+- 历史参考（已弃用 `m2v/`，不建议新移植采用）：[m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)、[m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)、[m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)、[m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)
 
 命中相似记录时，先核对适用仓库提交 SHA、设备型号、系统版本和测试条件。若基线已变化需要重测或改用不同方案，在新记录中说明与旧结论的差异。
 
@@ -32,29 +31,31 @@
 
 ## 3. 文件职责与更新位置
 
-保持单一事实来源：当前启动参数与 `NativeMetal` 进程环境变量以 `m2v/GPU_BOOT_ARGS_REFERENCE.md` 为准，`m2v` 当前进度以 `m2v/TODO_TRACKER.md` 为准，`native-metal` 当前进度以 `native-metal/TODO_TRACKER.md` 与 `native-metal/README.md` 为准。其他页面优先使用相对链接引用，不复制多份同步维护的表。仓库根目录与各子目录下的中文文档在 `en/` 下保有同路径英文镜像，新增或修改文档时同步维护中英文两版及顶部语言切换链接。
+保持单一事实来源：主线 `NativeMetal` 当前进度以 `native-metal/TODO_TRACKER.md` 与 `native-metal/README.md` 为准；16 KiB CPU + 4 KiB SMMU 混合页表与 SM8550 DPU 9.0 架构以 `native-metal/HYBRID_PAGE_TABLE_AND_DPU.md` 为准；当前启动参数与 `NativeMetal` 进程环境变量以 `m2v/GPU_BOOT_ARGS_REFERENCE.md` 为准；已弃用的 `m2v/` 文档仅作历史参考维护，不再用于新移植。其他页面优先使用相对链接引用，不复制多份同步维护的表。仓库根目录与各子目录下的中文文档在 `en/` 下保有同路径英文镜像，新增或修改文档时同步维护中英文两版及顶部语言切换链接。
 
 | 文件 | 职责与更新时机 |
 | --- | --- |
-| `README.md`（`en/README.md`） | 目录索引与规范入口；新增、重命名或删除文档时同步更新 |
+| `README.md`（`en/README.md`） | 目录索引与规范入口；新增、重命名或删除文档时同步更新，确保零孤立文件 |
 | `CONTRIBUTING.md`（`en/CONTRIBUTING.md`） | 开发进度更新、PR `Draft` 门禁与文档维护规范 |
-| `m2v/TODO_TRACKER.md` | `m2v` 路线当前里程碑状态、阻塞项与待验证项；保留简短结论并链接详细依据 |
-| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | 内核启动参数与进程环境变量的解析位置、上游默认、本地默认、有效范围及经验证的回退设置；未合并改动须标明状态，不覆盖上游现行默认行为 |
-| `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` | `m2v` 架构设计、阶段门禁、优化路线与已证伪/暂缓的方案边界 |
-| `m2v/NATIVE_HOTPATH_ROADMAP.md` | `m2v` 链路高 ROI 渐进原生化（N0–N4）架构契约、并行轨道与验收门禁 |
-| `m2v/GPU_DEVELOPMENT_GUIDE.md` | 可复用的性能分析、构建/单测方法、高频审查缺陷、多仓合并顺序与故障排查表 |
-| `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md` | 特定基线的阶段汇总与实机验证快照；作为历史快照保留，不为了追随最新状态反复改写旧快照 |
-| `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` | 跨仓源码审计与边界核对快照 |
-| `m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md` | Uke 原神上游审查系列的依赖顺序、验证证据与发布门禁 |
-| `native-metal/README.md` | 原生 `Metal → Adreno 740` 架构、硬件基线、阶段路线与原型结论 |
-| `native-metal/TODO_TRACKER.md` | 原生驱动当前开发进度、PR 合并记录、已确认负结果与后续优化项 |
+| `native-metal/README.md` | 主线原生 `Metal → Adreno 740` 架构、硬件基线、阶段路线与验收标准 |
+| `native-metal/HYBRID_PAGE_TABLE_AND_DPU.md` | Snapdragon 16 KiB CPU + Adreno 4 KiB SMMU（`ArmSmmu4K`）混合页表架构、可选 4 KiB CPU 编译配置与 SM8550 DPU 9.0 显示管线 |
+| `native-metal/TODO_TRACKER.md` | 主线原生驱动当前开发进度、PR 合并记录、已确认负结果与后续优化项 |
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | 原生 Metal Bundle 发现、签名、SPI、内核 ABI 与编译链接契约 |
-| `native-metal/M2V_REFERENCE_BASELINE.md` | `m2v` 实测性能、内存/BO、应用兼容性与 120 Hz 避坑参考基线（NativeGPU 对照用） |
-| `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | 原生驱动阶段性点亮与实机性能报告快照 |
 | `native-metal/SHENG_120FPS_ROADMAP.md` | `sheng` Minecraft 持续 `≥118 FPS`、原生 3K `≥90 FPS` 的剩余提案、独立原型与验收条件 |
+| `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | 主线原生驱动阶段性点亮与实机性能报告快照 |
+| `native-metal/M2V_REFERENCE_BASELINE.md` | 历史 `m2v` 实测性能、内存/BO、应用兼容性与 120 Hz 避坑参考基线（`NativeMetal` 对照用） |
+| `native-metal/reviews/*.md` | `NativeMetal` 各里程碑深度审计、裁剪规格与 120 Hz 极限优化手册 |
 | `reports/SHENG_MC120_OPTIMIZATION_REPORT.md` | `sheng` Minecraft R1–R12 本地实机优化报告、四仓提交、逐轮对照与负结果（待合入上游） |
 | `reports/TestTodo.md` | `sheng` 8 GiB NativeGPU R1–R16 实机快照、优化清单与验收结论 |
 | `reports/2PRs_TodoList.md` | 本地整合 28 PR 的逐组主机自检、实机测试与上游合并核对清单 |
+| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | 共享内核启动参数与进程环境变量的解析位置、上游默认、本地默认、有效范围及经验证的回退设置；未合并改动须标明状态，不覆盖上游现行默认行为 |
+| `m2v/TODO_TRACKER.md`（已弃用） | 历史 `m2v` 路线里程碑状态、阻塞项与待验证项归档 |
+| `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md`（已弃用） | 历史 `m2v` 架构设计、阶段门禁与已证伪/暂缓的方案边界 |
+| `m2v/NATIVE_HOTPATH_ROADMAP.md`（已弃用） | 历史 `m2v` 链路渐进原生化（N0–N4）方案归档，已被 `NativeMetal` 取代 |
+| `m2v/GPU_DEVELOPMENT_GUIDE.md`（已弃用） | 历史 `m2v` 性能分析、构建/单测方法、审查缺陷与故障排查参考 |
+| `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md`（已弃用） | 历史 `m2v` 阶段汇总与实机验证快照；保留作对照，不追随最新状态反复改写 |
+| `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md`（已弃用） | 历史跨仓源码审计与边界核对快照 |
+| `m2v/UKE_GENSHIN_UPSTREAM_REVIEW.md`（已弃用） | 历史 Uke 原神上游审查系列的依赖顺序、验证证据与发布门禁 |
 
 ## 4. 状态与验证证据分开记录
 
@@ -78,13 +79,13 @@
 
 对会影响后续技术选型的失败尝试、性能负收益、回退改动、暂缓方案及硬件/闭源系统限制，必须记录可复用的负结果：
 
-- 进度入口只写一行结论并链接详情，详细证据按路线放入 `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md`、`m2v/GPU_DEVELOPMENT_GUIDE.md`、`native-metal/README.md` 或当期报告。
+- 进度入口只写一行结论并链接详情，详细证据按路线放入 `native-metal/README.md`、`native-metal/TODO_TRACKER.md`、`m2v/GPU_ARCHITECTURE_AND_ROADMAP.md`、`m2v/GPU_DEVELOPMENT_GUIDE.md` 或当期报告。
 - 每条负结果至少包含：目标与适用代码基线、尝试方法与测试条件、实际观测与证据链接、结论边界及何种条件变化值得重新尝试。
 - 普通参数微调或未形成结论的临时实验无需归档。
 
 ## 6. 写作、脱敏与提交规范
 
-- **写作风格**：简体中文（原路径）与英文（`en/` 镜像）同步维护，采用简洁 AOSP 风格，短句直述；先说是什么，再说怎么用。表格或代码块已说清的内容不再用正文复述；不写空泛免责声明或无操作价值的对照句。
+- **写作风格**：简体中文（原路径）与英文（`en/` 镜像）同步维护，采用简洁 AOSP 风格，短句直述；先说是什么，再说怎么用。表格或代码块已说清的内容不再用正文复述；不写空泛免责声明或无操作价值的对照句；正文中不使用长破折号（`U+2014` 或 HTML `mdash` 实体）。
 - **固定标识**：仓库统一写 `组织/仓库`，PR 使用完整链接，提交尽量保留完整 SHA（短 SHA 仅作显示简称），明确区分开发提交、PR head 与合并提交。路径、符号、参数和报错原文保持原样；项目特有缩写首次出现时给出定义。
 - **可执行命令**：区分可直接运行的命令与外部参数。命令依赖外部路径或环境配置时，在代码块前说明所需环境变量，不把尖括号占位符写进可执行 shell 代码块。
 - **脱敏要求**：禁止写入个人用户名、本机绝对路径、SSH 地址/端口/密钥、设备序列号、账号凭据、会话记录，以及与技术结论无关的个人工作环境、工具或模型标识。影响复现的真实设备型号、系统版本、仓库相对路径与测试条件应保留。
@@ -115,8 +116,8 @@
 ## LLM-Docs 进度同步
 
 - 关联文档 PR / 提交：填写对应 UniXNU/LLM-Docs PR 或合并提交链接
-- 更新文件：按实际改动填写（如 `m2v/TODO_TRACKER.md`、`m2v/GPU_BOOT_ARGS_REFERENCE.md` 或 `native-metal/README.md`，以及对应 `en/` 镜像）
-- 自测状态与执行方：Agent / 人类开发者 — 通过 / 未完成（未通过前本 PR 保持 `Draft`，不转为 `Ready for Review`）
+- 更新文件：按实际改动填写（如 `native-metal/TODO_TRACKER.md`、`native-metal/README.md`、`native-metal/HYBRID_PAGE_TABLE_AND_DPU.md` 或 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，以及对应 `en/` 镜像）
+- 自测状态与执行方：Agent / 人类开发者（通过 / 未完成；未通过前本 PR 保持 `Draft`，不转为 `Ready for Review`）
 - 实际验证范围：构建 / 单测 / 实机（注明设备、系统版本与未验证项）
 ```
 
@@ -125,5 +126,5 @@
 1. **PR `Draft` 门禁合规**：未经 Agent 或人类开发者完成与改动范围匹配的自行测试并通过前，PR 保持 `Draft`，未转为 `Ready for Review`。
 2. **状态与证据一致**：进度状态与分项验证结果分开标明，未把设计推断、构建通过或单测通过写成实机通过。
 3. **PR 与跨仓互链完整**：GPU 代码 PR 与 `LLM-Docs` PR 已互链；跨仓依赖逐仓标明状态，代码合并后已回填实际合并 SHA。
-4. **联动文件与双语镜像同步**：新增、修改或**改变默认值**（含既有参数与进程环境变量）已同步 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，新增或改名文档已同步 `README.md`，中文原路径与 `en/` 英文镜像保持一致。
-5. **链接与脱敏通过**：仓库内相对链接有效，命令可直接执行，无本机路径、设备序列号、凭据或无关工具标识泄漏。
+4. **联动文件与双语镜像同步**：新增、修改或**改变默认值**（含既有参数与进程环境变量）已同步 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，新增或改名文档已同步 `README.md`（零孤立文件），中文原路径与 `en/` 英文镜像保持一致。
+5. **链接与脱敏通过**：仓库内相对链接有效，命令可直接执行，无长破折号残留，无本机路径、设备序列号、凭据或无关工具标识泄漏。

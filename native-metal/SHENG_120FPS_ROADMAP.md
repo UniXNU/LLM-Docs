@@ -14,6 +14,7 @@
     - `UniXNU/UniXNU-sheng`：`1dea4c6533b7d178e31292dac2dd1970ceebf487`
     - `UniXNU/UniXNU`：`f383c9fad229bee0e9b2161fd05c6eaf78bc858e`
     - `UniXNU/Adreno740`：`a8a41de8c65c903887083ad7e02ef2b69ab8cbde`
+- **底层页表与显示架构协同**：主线 `sheng` 默认采用 **16 KiB CPU + 4 KiB GPU SMMU（`ArmSmmu4K`）混合页表**（`CONFIG_XNU_ARM64_16K_PAGES=y`，`CONFIG_XNU_NATIVE_CS_HASH_CACHE=n`；可选 4 KiB CPU 回退 `CONFIG_XNU_ARM64_16K_PAGES=n` + `CONFIG_XNU_NATIVE_CS_HASH_CACHE=y`）与 **SM8550 DPU 9.0** 显示管线（多层合成、QSEED4 缩放、YUV/UBWC 4.0 直扫、GPU/DPU 双向同步与 120 Hz VBLANK 锚定节拍），详参 [HYBRID_PAGE_TABLE_AND_DPU.md](HYBRID_PAGE_TABLE_AND_DPU.md)。
 - **开关与状态原则**：下表 15 项开关均为 **`[提案 / 待实现]`**（拟议默认关闭，当前尚无运行时解析器；§4.3 为独立原型，不计入 15 项）。已在 R1–R12 实现并验证的 17 项内核启动参数与 5 项 `NativeMetal` 环境变量统一维护在 [GPU_BOOT_ARGS_REFERENCE.md](../m2v/GPU_BOOT_ARGS_REFERENCE.md)；历史 R1–R16 快照见 [TestTodo.md](../reports/TestTodo.md)。
 
 ---
@@ -147,10 +148,10 @@
 - 每 `8 ms` 更新 runnable/running 窗口与 EMA；按每域实测 `IPC × 持续可交付频率` 归一化算力，且只扣除一次 LMh/热损失；类 `uclamp` 的角色 min/max 仅约束放置与投票。过载时以最早完成时间（排队 + 执行 + 迁移）决策，有余量再按能效曲线节能。
 - **合规 Edge 矩阵**：首版对所有 timeshare bucket 复制相同的 6 条有向边（跨类型沿用已验权重/许可，`Gold ↔ Prime` 按同型基线，保留自边与 fixed/RT 特例），逐边逐 bucket 运行当前分支的 `sched_edge_config_verify_non_decreasing_qos_strictness`（以相邻 bucket 相等为单调起点）。角色差异由 TG/bucket 推荐与选核实现，禁止靠翻转单个 bucket 的全局 `weighted_spill` 制造优先级。
 
-### 4.2 全屏独占直扫租约（`display-direct-lease=1`）
+### 4.2 全屏独占直扫租约与 DPU 9.0 管线协同（`display-direct-lease=1`）
 
-- `WindowServer` 与 `GopFramebuffer` 仅对全屏、无遮挡、且尺寸/色域/格式/stride 均匹配硬件 scanout 能力的 surface 协商直扫租约，严格配套 acquire/release fence、vblank 原子翻页、代数校验与旧 BO 退休。
-- 出现任何叠层、录屏、色变换、通知、窗口缩放或休眠时立即无缝退回 `WindowServer` 合成，遵守受保护内容策略与 Seatbelt 约束。
+- 依托 SM8550 DPU 9.0 多层硬件合成、QSEED4 硬件缩放、YUV/UBWC 4.0 直扫与 GPU/DPU 双向同步基础设施（见 [HYBRID_PAGE_TABLE_AND_DPU.md](HYBRID_PAGE_TABLE_AND_DPU.md)），`WindowServer` 与 `GopFramebuffer` 仅对全屏、无遮挡、且尺寸/色域/格式/stride 均匹配硬件 scanout 能力的 surface 协商直扫租约，严格配套 acquire/release fence、vblank 原子翻页、代数校验与旧 BO 退休。
+- 对 `1524 × 1016` 等非原生分辨率全屏游戏目标，由 DPU 9.0 ViG 管线 QSEED4 完成硬件缩放，结合 UBWC 4.0 直扫避免 3K 线性转换带宽税；出现任何叠层、录屏、色变换、通知、窗口缩放或休眠时立即无缝退回 `WindowServer` 合成，遵守受保护内容策略与 Seatbelt 约束。
 
 ### 4.3 独立渲染器旁路原型（`[提案 / 待实现]`，单独立项，不计入 15 项内核/驱动开关）
 

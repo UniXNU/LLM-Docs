@@ -19,7 +19,7 @@
 
 ## 2. 按 ROI 排序的极限优化清单（待 `nm01` 实测数据驱动）
 
-### Tier 1 — 消除 GPU 侧结构性带宽与 Tile 税（最大 GPU 帧耗时收益）
+### Tier 1: 消除 GPU 侧结构性带宽与 Tile 税（最大 GPU 帧耗时收益）
 
 | 编号 | 优化项 | 参考来源 | 当前 `f617c53` 瓶颈 | 目标收益与验证场景 |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@
 | **OPT-NM3** | **跨 Encoder Pass Fusion 扩面 + `DontCare` 瞬态附件生命周期裁剪** | Switch `TegraGM20BMetalPassFusion.h` + `attachment_lifetime.h` | 当前 `fuse_legal_intra_cb_gmem_passes` 仅覆盖严格无自反馈的同目标 GMEM 对；结合 **OPT-NM1** 后可融合更多 Liquid Glass / 阴影链，并对中间模糊目标保证 `StoreAction::DontCare` + UBWC4 零不必要 DRAM 写回。 | `obs5_blur_chain_offscreen` 压过 `m2v` `2.256 ms`、`obs5_pass_fusion_plain_1k` 压过 `0.372 ms`。 |
 | **OPT-NM4** | **UBWC4 全闭环与 `LRZ`（早 Z 层次缓冲）** | Mesa Turnip `tu_lrz.cc` + `fdl6_layout` | 核验私有纹理/模糊中间 RT/深度缓冲在桌面与 Chrome/WebGPU 中的 UBWC4 命中率；对带深度测试的 3D/WebGPU 场景按需启用 `GRAS_LRZ_CNTL` / `LRZ_BUFFER_BASE`。 | 降低 DDR 带宽占用，提升 `obs5_blur_chain_3k` 与重型 3D/WebGPU 吞吐。 |
 
-### Tier 2 — 消除 CPU 录制、ObjC++、FFI 与 PM4 发射税（锁定 120 Hz `P99 ≤ 8.5 ms`）
+### Tier 2: 消除 CPU 录制、ObjC++、FFI 与 PM4 发射税（锁定 120 Hz `P99 ≤ 8.5 ms`）
 
 | 编号 | 优化项 | 参考来源 | 当前 `f617c53` 瓶颈 | 目标收益与验证场景 |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@
 | **OPT-NM7** | **ObjC++ 零分配编码热路径（Encoder/CB 对象池 + `UseMemo` + `objc_layout.h`）** | Switch `object_pool.h`（`gm20bPoolInstances`）、`use_memo.h`（64 项 epoch 缓存）、`objc_layout.h`（ivar 偏移直读） | 128-pass 重型 `WindowServer` 帧仍执行高频 `NMV2RenderCommandEncoder` / `NMV2CommandBuffer` 分配、ARC retain/release、`NSMutableArray`/`NSMutableSet` 去重及 `MTLRenderPassDescriptor` 上百次 `objc_msgSend`。 | 目标将 `WindowServer` `c_mtl` 压至显著低于 `m2v`（`0.09–1.72 ms` → `< 0.5 ms`），单帧稳态热路径 `malloc` 逼近 0。 |
 | **OPT-NM8** | **粗粒度 `CommandPlan` 批量过 FFI + 无锁提交交接** | `README.md` Contract 4 + Switch `handoff_queue.h` / `word_wait.h`（`UL_UNFAIR_LOCK` 继承 `CARender` RT 优先级） | 当前 `NMV2Blit/Compute/RenderEncoder` 仍存在逐操作 `nm_v2_batch_*` 跨 FFI 调用；同时应 A/B 对比 inline commit 与无锁异步提交队列在 `WindowServer` 下的 `P95/P99` 延迟。 | 消除 FFI 边界往返与提交线程优先级衰减，提升 `window_fullscreen_cycle` / `dock_minimize_cycle` / `window_drag` 实测 FPS。 |
 
-### Tier 3 — 着色器 IR3 / 缓存 / 内存极致收口
+### Tier 3: 着色器 IR3 / 缓存 / 内存极致收口
 
 | 编号 | 优化项 | 参考来源 | 重点核验点 | 目标收益 |
 | --- | --- | --- | --- | --- |

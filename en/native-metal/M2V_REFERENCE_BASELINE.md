@@ -52,9 +52,9 @@ Convergence range from Phase 1 baseline to `m49` / `m50-final` / `m52-final` har
 | `obs5_pass_fusion_plain_1k` (`1024×1024` 4-pass) | `0.372–0.374 / 0.377–0.380 / 0.380–0.383 ms` | PASS (`0` wrong pixels) |
 | `obs5_fetch_blend_heavy` (`1280×720` × 64 draws) | `5.424–5.467 / 5.800–5.944 / 5.890–5.961 ms` | PASS (`0` wrong pixels, tolerance 0) |
 | `obs5_blur_chain_offscreen` (`3048×2032` 7-pass × 60) | `2.256–2.260 / 2.269–2.350 / 2.583–4.159 ms` | PASS (CPU ref tolerance `3/255`, `0` wrong pixels) |
-| `obs5_pass_fusion_matrix` (8 combos `64×64`) | — | PASS (`0` wrong pixels) |
-| `obs5_optc_boundary_sentinel` / `obs5_optc_rt_sentinel` | — | PASS (`0` wrong pixels, `0/12,416` canary corruptions, `0` faults) |
-| `obs5_fetch_blend_order` | — | Pre-existing baseline diff `68,869–93,445 px` (single-draw self-overlap) |
+| `obs5_pass_fusion_matrix` (8 combos `64×64`) | - | PASS (`0` wrong pixels) |
+| `obs5_optc_boundary_sentinel` / `obs5_optc_rt_sentinel` | - | PASS (`0` wrong pixels, `0/12,416` canary corruptions, `0` faults) |
+| `obs5_fetch_blend_order` | - | Pre-existing baseline diff `68,869–93,445 px` (single-draw self-overlap) |
 
 ### 2.3 Display Direct-Scanout Zero-Copy Baseline (`GopFramebuffer`)
 - **Direct scanout**: `VIG0+VIG1` IOVA zero-copy direct scanout `100.0%` (`directToBoot = 0`, `half_swaps = 0`, `latch_timeouts = 0`, `latch_canceled = 0`, `[mfb scan] ovl = 0`).
@@ -101,7 +101,7 @@ Measured per-submit `WindowServer` CPU composition across workload buckets (unit
 | Shared status page (`R2-1`) | `GetStatus (8)` `49,684` calls; `WaitFence` `40,922` timeouts | **`GetStatus (8)` `28–34` calls** (total `7–11 µs` / 18k–47k submits); `WaitFence` timeouts down `97.9%–99.3%` | Eliminates user→kernel status polling traps |
 | Shadow copies (`IC3`) | `ImageMemory` `5.48 GB` + `RenderReach` `589.4 MB` | **`ImageMemory = 0 B`**, **`RenderReach = 0 B`** | Avoid hidden copies on unaligned textures or render targets |
 | `WindowServer` GMEM hits (`TU1.gmem`) | `0` multi-draw GMEM (`92.6%` static feedback) | `6,445` passes (`1.76%`), `0%` static feedback | `m2v` remains limited by cross-API render-pass splits; `NativeMetal` should treat this as a floor and substantially exceed it |
-| 28.6-min interactive soak (`m50-manual`) | — | `33,695` submits, `20,807` direct flips, `0` GPU faults, `0` panics, `0` `OODMEM`, `0` Seatbelt denials | 1 early hang recovered cleanly (`restarts=1`, `failed=0`) |
+| 28.6-min interactive soak (`m50-manual`) | - | `33,695` submits, `20,807` direct flips, `0` GPU faults, `0` panics, `0` `OODMEM`, `0` Seatbelt denials | 1 early hang recovered cleanly (`restarts=1`, `failed=0`) |
 
 ---
 
@@ -116,7 +116,7 @@ Measured per-submit `WindowServer` CPU composition across workload buckets (unit
 | `mem-startup` (~24 s post-boot) | `1,758.1 MiB` (`1.72 GiB`) | `2,800.0 MiB` | `1,636.9 MiB` | `1,173.3 MiB` | `0.0 MiB` | `0 / 0` |
 | `mem-pre-gui` (desktop steady state) | `2,178.6 MiB` (`2.13 GiB`) | `2,496.6 MiB` | `2,442.6 MiB` | `106.1 MiB` | `144.4 MiB` | `0 / 0` |
 | `mem-teardown` (post-regression) | `2,391.0–2,446.4 MiB` (`2.33–2.39 GiB`) | `1,719.3 MiB` | `1,665.1 MiB` | `992.7–1,139.1 MiB` | `453.1 MiB` | `0 / 0` |
-| 28.6-min multi-app soak (Chrome/Safari/Krita/Flutter/dynamic wallpaper) | `2.08 → 2.67 GiB` | — | — | — | — | `0 / 0` |
+| 28.6-min multi-app soak (Chrome/Safari/Krita/Flutter/dynamic wallpaper) | `2.08 → 2.67 GiB` | - | - | - | - | `0 / 0` |
 
 *(Note: Pre-optimization system Wired was `4.11 GiB`; M6.2–M6.4 lowered it by `42%–58%`.)*
 
@@ -127,7 +127,7 @@ Measured per-submit `WindowServer` CPU composition across workload buckets (unit
 | Live GPU System BOs | `1,704 MiB` | **`737–830 MiB`** | Down `51%–57%` |
 | Full-Run Median (180 slots) | `1,800 MiB` | **`775–868 MiB`** | `0` allocation denials |
 | Peak GPU System BOs | `2,634 MiB` | **`1,052–1,584 MiB`** | Down `40%–60%` |
-| `WindowServer` BOs (Live / Peak) | `292 / 665 MiB` | **`193 / 569 MiB`** | — |
+| `WindowServer` BOs (Live / Peak) | `292 / 665 MiB` | **`193 / 569 MiB`** | - |
 | Idle Resident Metal Processes (Dock/Finder/MenuBar, etc.) | `78–79 MiB`/proc | **`30–31 MiB`/proc** | M6.5 expected to save ~`22 MiB`/proc more (pending hardware re-test); without giant Vulkan bindless descriptor pools, `NativeMetal` should stay well below `30 MiB`/proc |
 
 ---

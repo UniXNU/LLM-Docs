@@ -59,7 +59,7 @@
 | `Wired` (`start/pre/tear`) | `1,758 / 2,179 / 2,446 MiB` | `1,254 / 1,440 / 1,590` | `1,249 / 1,420 / 1,575` | **`1,207 / 1,492 / 1,617 MiB`** (`0/0` swap) | **~700–830 MiB less than `m2v`** |
 | `BO` (`Live / Peak / Idle`) | `830 / 1,584 / 31 MiB` | `215 / 421 / 3` | `172 / 375 / 2` | **`226 / 426 / 11 MiB`** (`WS 153/311`) | **`3.7×` smaller peak than `m2v`** |
 
-> **Independent Verification of `fence=419` Preemption Recovery**: `slots.txt` confirms `[gpu stall] fence=419` had `rptr == wptr == 0xced`, `restarts=1, failed=0, guilty=0, faults ended 0` — identical to the known `Adreno740@18384cb4` kernel idle-ring switch-timeout quirk previously observed in `m50 (fence=1089)`, `nm02 (fence=9065)`, and `nm03 (fence=236)`. **Not a userspace `nm04a` defect.**
+> **Independent Verification of `fence=419` Preemption Recovery**: `slots.txt` confirms `[gpu stall] fence=419` had `rptr == wptr == 0xced`, `restarts=1, failed=0, guilty=0, faults ended 0`, identical to the known `Adreno740@18384cb4` kernel idle-ring switch-timeout quirk previously observed in `m50 (fence=1089)`, `nm02 (fence=9065)`, and `nm03 (fence=236)`. **Not a userspace `nm04a` defect.**
 
 ---
 
@@ -68,7 +68,7 @@
 Three native `3048×2032` CDC captures from the single run were visually inspected:
 
 1. **`t=130s` desktop frame**: Menu bar (`Finder`, status icons, centered notch, clock), Calendar/Weather/Photos frosted glass widgets, wallpaper, `Data` volume icon, and all 18 Dock icons appeared crisp with no observed tearing, black blocks, or color corruption.
-2. **`t=335s` animation frame**: Captured a single **Chrome Genie minimize** frame curving into the Dock — warped page content, omnibox, and blue button over dimmed frosted widgets and wallpaper showed no observed tearing or UBWC corruption (note: a single frame reflects visual output at that instant and does not by itself prove defect-free `CP_SET_DRAW_STATE` or `Pm4RingArena` behavior across all paths).
+2. **`t=335s` animation frame**: Captured a single **Chrome Genie minimize** frame curving into the Dock: warped page content, omnibox, and blue button over dimmed frosted widgets and wallpaper showed no observed tearing or UBWC corruption (note: a single frame reflects visual output at that instant and does not by itself prove defect-free `CP_SET_DRAW_STATE` or `Pm4RingArena` behavior across all paths).
 3. **`t=350s` desktop frame**: Chrome-active desktop with dimmed frosted widgets, intact wallpaper, and Dock; no visible artifacts.
 
 > **Note**: System Settings was not auto-opened at `t=130s`, so direct visual verification of all 14+ System Settings SF-symbol squircles remains a manual check (the underlying `16 B` IOSurface alignment fix + `clear_stale_icon_caches` + fresh `gpu-build.json` is landed in `nm03`/`nm04a` and verified at source, unit-test, and packaging level).

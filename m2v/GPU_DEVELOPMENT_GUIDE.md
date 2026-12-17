@@ -2,6 +2,9 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/GPU_DEVELOPMENT_GUIDE.md)
 
+> [!WARNING]
+> **已弃用 / 历史参考（不建议新移植采用）**：`m2v`（`metal2vulkan` + Turnip + `AdrenoMetal`）路线已退出主线，本文仅作历史对照归档。新平台移植与持续开发请基于主线 **`NativeMetal`**（见 [../native-metal/README.md](../native-metal/README.md)）。
+
 本文档面向 `sheng`（Xiaomi Pad 6S Pro，SM8550-AB，Adreno 740 `FD740`，8 GiB LPDDR5X，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）的图形与显示栈开发，覆盖 `AdrenoMetal → metal2vulkan → Turnip/IR3 → Adreno740 → GopFramebuffer` 路径的性能分析、二次源码审查重点、构建验证和常见故障定位。
 
 ## 1. 上游基线

@@ -1,8 +1,12 @@
-# 原生 `Metal → Adreno 740` 架构方案与硬件基线
+# 主线原生 `Metal → Adreno 740`（`NativeMetal`）架构与硬件基线
 
 > **Language**: 简体中文 | [English](../en/native-metal/README.md)
 
-本文档归档脱离 `metal2vulkan-runtime` 与 Vulkan/Turnip 运行时的原生 `Metal → Adreno 740` 长期架构方案、Adreno 740 硬件实测基线与分阶段路线。当前主线交付与对照体系并存：`m2v + Turnip` 开发指南见 [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)，推进原生驱动时的 `m2v` 实测对标指标与系统 120 Hz 避坑参考见 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md)，**当前 `NativeMetal` 桌面渲染进度、PR 合并记录、负结果与 Phase 5 性能优化 TODO 见 [TODO_TRACKER.md](TODO_TRACKER.md)**。
+本文档定义 `sheng` 平台当前**主线 GPU 架构** `NativeMetal`（脱离 `metal2vulkan-runtime` 与 Vulkan/Turnip 运行时的原生 `Metal → Adreno 740` 栈）、Adreno 740 硬件实测基线、**16 KiB CPU + 4 KiB GPU 混合页表与 SM8550 DPU 9.0 显示管线**概览，以及分阶段实施路线。
+
+- **当前 `NativeMetal` 主线进度、PR 合并记录、负结果与 Phase 5 性能优化 TODO**：见 [TODO_TRACKER.md](TODO_TRACKER.md)
+- **16 KiB CPU + 4 KiB SMMU（`ArmSmmu4K`）混合页表与 SM8550 DPU 9.0 架构详情**：见 [HYBRID_PAGE_TABLE_AND_DPU.md](HYBRID_PAGE_TABLE_AND_DPU.md)
+- **历史 `m2v` 归档（已弃用，不建议新移植采用）**：回归对照指标与 120 Hz 避坑参考见 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md)，历史 `m2v + Turnip` 指南见 [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)
 
 ## 1. Adreno 740（`sheng`）实测硬件契约与上限
 
@@ -15,8 +19,8 @@
 | GPU 芯片与通道 | `chip_id = 0x43050a01`；`AGXAccelerator`（`open_type=0x4147`，tunnel selector `0`，magic `0x4e544e4c`），内核 ABI v2 |
 | 片上 GMEM | `3,145,728 B`（`3 MiB`）`@ 0x0000000001000000` |
 | UBWC 配置 | `ubwc_version = 4`，`highest_bank_bit = 16`，`ubwc_swizzle = 6`，`macrotile_mode = 1` |
-| SMMU / VA | `va_start = 0x0000000100000000`，`va_size = 0x0000ffff00000000`，`input_bits = 48`，`output_bits = 40`，4 KiB 页粒度 |
-| 显示扫描输出 | `GopFramebuffer` `3048 × 2032 @ 120 Hz`，`NGP_BGRX8888`，`stride = 12192`，`24,774,144 B` |
+| CPU / SMMU 混合页表 | CPU 默认 16 KiB 页表（`CONFIG_XNU_ARM64_16K_PAGES=y`，`CONFIG_XNU_NATIVE_CS_HASH_CACHE=n`）；GPU SMMU 维持 4 KiB 页粒度（`ArmSmmu4K`：`va_start = 0x0000000100000000`，`va_size = 0x0000ffff00000000`，`input_bits = 48`，`output_bits = 40`）；可选 4 KiB CPU 回退（`CONFIG_XNU_ARM64_16K_PAGES=n`，`CONFIG_XNU_NATIVE_CS_HASH_CACHE=y`） |
+| 显示管线与扫描输出 | SM8550 DPU 9.0 + `GopFramebuffer`（`3048 × 2032 @ 120 Hz`，多层合成、QSEED4、YUV/UBWC 4.0 直扫、GPU/DPU 双向同步与 120 Hz VBLANK 锚定节拍；线性基线 `NGP_BGRX8888`，`stride = 12192`，`24,774,144 B`） |
 | 线性纹理对齐 | `BGRA8 = 256 B`，`RGBA16F = 512 B`，`tex_buf_align_bgra8 = 256 B` |
 | 参考 Vulkan 能力 | Turnip Vulkan `1.4.354`（176 项设备扩展，支持 NV12 / P010 双平面格式） |
 
@@ -63,6 +67,7 @@
 - **Rust 负责计划层与资源生命周期**：统一治理 BO/IOVA、`useResource`/`useHeap` 驻留、Heap 别名、Fence 与退休队列，一套核心通过 Trait 驱动 Linux 与 XNU 双后端。
 - **C++ 负责 A740 PM4 发射器**：直接 `#include` 上游锁版本 Mesa 生成头文件（`a6xx.xml.h`、`adreno_pm4.xml.h`、`fd6_pack.h`），与 Turnip 及 `cffdump` 保持一致，避免自研位域生成器漂移；所有写入强制经过有界检查 `IbWriter`，不向 C++ 渗入计划层状态逻辑。
 - **BusyBox initramfs (Linux) 作为平板微基准与回归端**：RAM 启动迅速，无桌面服务干扰；原生 `pm4-runner` 静态 musl 编译，上游 `turnip-runner` 独立进程放于 `/opt/turnip`，避免库状态交叉污染。
+- **16 KiB CPU + 4 KiB GPU 混合页表与 SM8550 DPU 9.0 细节**：见 [HYBRID_PAGE_TABLE_AND_DPU.md](HYBRID_PAGE_TABLE_AND_DPU.md)（`sheng` 默认 `CONFIG_XNU_ARM64_16K_PAGES=y`、`CONFIG_XNU_NATIVE_CS_HASH_CACHE=n`，由 `ArmSmmu4K` 将 16 KiB 物理页展开为 4×4 KiB SMMU 叶表项；并说明可选 4 KiB CPU 编译配置与 DPU 9.0 多层/QSEED4/YUV/UBWC 4.0/双向同步/120 Hz 节拍）。
 - **macOS Bundle 链接与 SPI 细节**：见 [MACOS_METAL_BUNDLE_CONTRACT.md](MACOS_METAL_BUNDLE_CONTRACT.md)。
 
 ## 3. 七项前置工程契约

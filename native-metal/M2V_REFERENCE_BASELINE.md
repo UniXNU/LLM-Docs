@@ -52,9 +52,9 @@
 | `obs5_pass_fusion_plain_1k`（`1024×1024` 4-pass） | `0.372–0.374 / 0.377–0.380 / 0.380–0.383 ms` | PASS（`0` 错像素） |
 | `obs5_fetch_blend_heavy`（`1280×720` × 64 draws） | `5.424–5.467 / 5.800–5.944 / 5.890–5.961 ms` | PASS（`0` 错像素，容差 0） |
 | `obs5_blur_chain_offscreen`（`3048×2032` 7-pass × 60） | `2.256–2.260 / 2.269–2.350 / 2.583–4.159 ms` | PASS（CPU 参考容差 `3/255`，`0` 错像素） |
-| `obs5_pass_fusion_matrix`（8 组合 `64×64`） | — | PASS（`0` 错像素） |
-| `obs5_optc_boundary_sentinel` / `obs5_optc_rt_sentinel` | — | PASS（`0` 错像素，`0/12,416` canary 损坏，`0` fault） |
-| `obs5_fetch_blend_order` | — | 既有基线差异 `68,869–93,445 px`（单 draw 自重叠） |
+| `obs5_pass_fusion_matrix`（8 组合 `64×64`） | - | PASS（`0` 错像素） |
+| `obs5_optc_boundary_sentinel` / `obs5_optc_rt_sentinel` | - | PASS（`0` 错像素，`0/12,416` canary 损坏，`0` fault） |
+| `obs5_fetch_blend_order` | - | 既有基线差异 `68,869–93,445 px`（单 draw 自重叠） |
 
 ### 2.3 显示直扫零拷贝基线（`GopFramebuffer`）
 - **直扫路径**：`VIG0+VIG1` IOVA 零拷贝直扫 `100.0%`（`directToBoot = 0`，`half_swaps = 0`，`latch_timeouts = 0`，`latch_canceled = 0`，`[mfb scan] ovl = 0`）。
@@ -101,7 +101,7 @@
 | 共享状态页（`R2-1`） | `GetStatus (8)` `49,684` 次；`WaitFence` 超时 `40,922` 次 | **`GetStatus (8)` `28–34` 次**（总耗时 `7–11 µs` / 18k–47k submits）；`WaitFence` 超时降 `97.9%–99.3%` | 降低用户态→内核态状态轮询陷阱 |
 | 影子拷贝（`IC3`） | `ImageMemory` `5.48 GB` + `RenderReach` `589.4 MB` | **`ImageMemory = 0 B`**，**`RenderReach = 0 B`** | 避免非对齐纹理或渲染目标触发隐藏拷贝 |
 | `WindowServer` GMEM 命中（`TU1.gmem`） | `0` 多 draw GMEM（`92.6%` 静态 feedback） | `6,445` pass（`1.76%`），`0%` 静态 feedback | `m2v` 仍受限于跨 API 渲染通道切分，`NativeMetal` 应以此作为下限并大幅超越 |
-| 28.6 分钟交互长稳（`m50-manual`） | — | `33,695` submits、`20,807` 次直扫、`0` GPU fault、`0` panic、`0` `OODMEM`、`0` Seatbelt 拒绝 | 1 次早期 hang 恢复成功（`restarts=1`，`failed=0`） |
+| 28.6 分钟交互长稳（`m50-manual`） | - | `33,695` submits、`20,807` 次直扫、`0` GPU fault、`0` panic、`0` `OODMEM`、`0` Seatbelt 拒绝 | 1 次早期 hang 恢复成功（`restarts=1`，`failed=0`） |
 
 ---
 
@@ -116,7 +116,7 @@
 | `mem-startup`（启动后约 24 s） | `1,758.1 MiB`（`1.72 GiB`） | `2,800.0 MiB` | `1,636.9 MiB` | `1,173.3 MiB` | `0.0 MiB` | `0 / 0` |
 | `mem-pre-gui`（桌面稳态） | `2,178.6 MiB`（`2.13 GiB`） | `2,496.6 MiB` | `2,442.6 MiB` | `106.1 MiB` | `144.4 MiB` | `0 / 0` |
 | `mem-teardown`（回归收尾） | `2,391.0–2,446.4 MiB`（`2.33–2.39 GiB`） | `1,719.3 MiB` | `1,665.1 MiB` | `992.7–1,139.1 MiB` | `453.1 MiB` | `0 / 0` |
-| 28.6 分钟多应用交互态（含 Chrome/Safari/Krita/Flutter/动态壁纸） | `2.08 → 2.67 GiB` | — | — | — | — | `0 / 0` |
+| 28.6 分钟多应用交互态（含 Chrome/Safari/Krita/Flutter/动态壁纸） | `2.08 → 2.67 GiB` | - | - | - | - | `0 / 0` |
 
 *(注：优化前全系统 Wired 为 `4.11 GiB`，M6.2–M6.4 压降 `42%–58%`。)*
 
@@ -127,7 +127,7 @@
 | 实时 GPU 系统 BO（Live） | `1,704 MiB` | **`737–830 MiB`** | 下降 `51%–57%` |
 | 全程中位（Median，180 slots） | `1,800 MiB` | **`775–868 MiB`** | `0` 分配拒绝 |
 | 峰值 GPU 系统 BO（Peak） | `2,634 MiB` | **`1,052–1,584 MiB`** | 下降 `40%–60%` |
-| `WindowServer` BO（Live / Peak） | `292 / 665 MiB` | **`193 / 569 MiB`** | — |
+| `WindowServer` BO（Live / Peak） | `292 / 665 MiB` | **`193 / 569 MiB`** | - |
 | 空闲常驻 Metal 进程（Dock/Finder/MenuBar 等） | `78–79 MiB`/进程 | **`30–31 MiB`/进程** | M6.5 预期再降约 `22 MiB`/进程（待实机复测）；`NativeMetal` 无 Vulkan bindless 巨型描述池，目标应显著低于 `30 MiB`/进程 |
 
 ---

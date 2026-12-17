@@ -66,8 +66,8 @@
 - **Root Cause**: `NativeMetal/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm:17014` emits `nm_v2_batch_barrier` before every `[[color(0)]]` draw -> `NativeMetal/rust/metal-plan/src/batch_builder.rs:2071-L2104` + `NativeMetal/cpp/pm4-a740/src/emitter.cpp:1709` downgrade every FB-fetch pass (`obs5_fetch_blend_*`: `0` GMEM / `45` SYSMEM, plus Control Center, Dock, Liquid Glass, zoom) to **SYSMEM**, bypassing IB2 (`emitter.cpp:1186`) and inserting per-draw `CCU_FLUSH + WFI + UCHE_INVALIDATE`; `emitter.cpp:528` also emits full pipeline state on every bind.
 - **Staged Sequence**:
   1. **Phase A (immediate in `nm03`)**: Add lightweight pass-mode / fallback-reason / IB1 packet-class counters; add Switch-inspired safe cross-draw/encoder state & descriptor dedup (`UseMemo` epoch lease dedup, skip redundant `emit_render_pipeline_state` / dynamic state).
-  2. **Phase B (`nm03`/`nm04` main GPU win — `OPT-NM1` GMEM `[[color(0)]]`)**: Keep FB-fetch passes in **GMEM + IB2** via `TILE6_2` + `GMEM_BASE` input-attachment reads (Turnip `tu6_emit_input_attachments`), keeping non-FB barriers & UAV sync intact; pixel-gate on `obs5_fetch_blend_order/heavy` first.
-  3. **Phase C (`nm04`/`nm05` — `OPT-NM2` A740 HW VSC Binning)**: Isolated A/B once GMEM FB-fetch is pixel-clean, validating VSC capacity, overflow, preemption, and small-draw overhead.
+  2. **Phase B (`nm03`/`nm04` main GPU win: `OPT-NM1` GMEM `[[color(0)]]`)**: Keep FB-fetch passes in **GMEM + IB2** via `TILE6_2` + `GMEM_BASE` input-attachment reads (Turnip `tu6_emit_input_attachments`), keeping non-FB barriers & UAV sync intact; pixel-gate on `obs5_fetch_blend_order/heavy` first.
+  3. **Phase C (`nm04`/`nm05`: `OPT-NM2` A740 HW VSC Binning)**: Isolated A/B once GMEM FB-fetch is pixel-clean, validating VSC capacity, overflow, preemption, and small-draw overhead.
 
 ### P0-5: `nm02` P2 Hardenings (Fold into `nm03`)
 1. `NativeMetal/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm:9970`: Close late-shadow-root registration window on inline `[cb commit]`.

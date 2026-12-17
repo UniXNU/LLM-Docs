@@ -2,6 +2,9 @@
 
 > **Language**: [简体中文](../../m2v/GPU_SOURCE_AUDIT_2026-11-29.md) | English
 
+> [!WARNING]
+> **Deprecated / Legacy Reference (Not Recommended for New Ports)**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and archived for historical reference only. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all new ports and active development.
+
 This record summarizes the pre-merge 7-repository source audit for the `sheng` GPU 120 Hz optimizations and Phase 2 fixes prior to merging into `UniXNU`, closed defect verifications, and the pixel-coordinate proof of the Chrome 158 TestUFO sparse-sampling 2:1 ratio.
 
 ## 1. Audit Scope and Final Baseline

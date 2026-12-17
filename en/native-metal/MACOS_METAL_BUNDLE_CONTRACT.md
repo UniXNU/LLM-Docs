@@ -8,7 +8,7 @@ This document defines the discovery mechanism, private SPIs, kernel wire ABI, sh
 
 macOS locates Metal plugins at `/Library/GPUBundles/<MetalPluginName>.bundle` using the `MetalPluginName` property exposed by `IOAcceleratorES`.
 
-- **Executable**: `Contents/MacOS/<Executable>` must be an `arm64e` Mach-O (`MH_BUNDLE`, `cputype=0x0100000c`, `subtype&0xffffff=2`), stripped with `strip -x`. `otool -L` may reference only Apple system libraries and frameworks—never `libvulkan*` or `metal2vulkan-runtime`.
+- **Executable**: `Contents/MacOS/<Executable>` must be an `arm64e` Mach-O (`MH_BUNDLE`, `cputype=0x0100000c`, `subtype&0xffffff=2`), stripped with `strip -x`. `otool -L` may reference only Apple system libraries and frameworks, never `libvulkan*` or `metal2vulkan-runtime`.
 - **Required `Contents/Info.plist` keys**:
   - `CFBundlePackageType`: `BNDL`
   - `LSMinimumSystemVersion`: `27.0`

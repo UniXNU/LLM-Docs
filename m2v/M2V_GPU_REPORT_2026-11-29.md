@@ -2,6 +2,9 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/M2V_GPU_REPORT_2026-11-29.md)
 
+> [!WARNING]
+> **已弃用 / 历史参考（不建议新移植采用）**：`m2v`（`metal2vulkan` + Turnip + `AdrenoMetal`）路线已退出主线，本文仅作历史对照归档。新平台移植与持续开发请基于主线 **`NativeMetal`**（见 [../native-metal/README.md](../native-metal/README.md)）。
+
 本报告汇总 `sheng`（Xiaomi Pad 6S Pro，8 GiB LPDDR5X，SM8550-AB，Adreno 740 `FD740`，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）上 `m2v + Turnip + Adreno740 + GopFramebuffer` 优化（M1–M5.2）与阶段二专项修复（M5–M8）的实机测试结果、Post-`m52` 代码增量及 7 仓上游合并状态。
 
 ## 1. 验证范围与状态边界

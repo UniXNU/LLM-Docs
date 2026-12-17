@@ -2,7 +2,10 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/NATIVE_HOTPATH_ROADMAP.md)
 
-本文档定义 `sheng`（Xiaomi Pad 6S Pro，SM8550-AB，Adreno 740，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）上 **`AdrenoMetal → metal2vulkan → Turnip (mesa-work) → Adreno740 → GopFramebuffer`** 主线的渐进原生化路线。
+> [!WARNING]
+> **已弃用 / 历史参考（不建议新移植采用）**：`m2v`（`metal2vulkan` + Turnip + `AdrenoMetal`）路线已退出主线，本文仅作历史对照归档。新平台移植与持续开发请基于主线 **`NativeMetal`**（见 [../native-metal/README.md](../native-metal/README.md)）。
+
+本文档记录 `sheng`（Xiaomi Pad 6S Pro，SM8550-AB，Adreno 740，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）上历史 **`AdrenoMetal → metal2vulkan → Turnip (mesa-work) → Adreno740 → GopFramebuffer`** 路线的渐进原生化方案（现已被主线 `NativeMetal` 取代，仅供归档参考）。
 
 - **边界约束**：不改动独立维护的 `NativeAdrenoMetalV2` 仓库；不做推倒重写的全量替换，仅将性能收益最高、边界清晰的热路径分阶段替换为原生直通执行。
 - **当前状态**：`规划中 / 待启动`；`构建：未验证`、`单测：未验证`、`实机：未验证`（`证据类型：46 分钟实机基线观测 + 架构设计`）。

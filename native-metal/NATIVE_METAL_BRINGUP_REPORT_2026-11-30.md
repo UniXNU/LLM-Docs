@@ -10,7 +10,7 @@
 - **验证结果**：
   - **构建**：通过（`arm64e` `NativeAdrenoMetalV2.bundle` 0 警告，Rust PAC 重写 `586 blr, 94 br, 0 x30 left`，`codesign --verify --strict` 通过；`bot-debug` `boot-abl-compat.img` 打包与自检通过）
   - **单测**：通过（`verify_schemas.py` 4 份 schema / 34 个结构体 0 隐式填充；`pm4_a740_test` ASan/UBSan + `-Wall -Wextra -Werror` 通过；`verify_rust_cpp_e2e.py` 7 条管线 Mesa `cffdump` 通过；`cargo test --workspace` 82/82 通过；macOS x86_64 ASan/UBSan ObjC++ 宿主回归测试通过）
-  - **实机**：通过（自动化 360 s `bot-debug` / `Obs5Bench` / `P1DISP01` 与 3K CDC 视觉核验通过；手工真实应用回归——Chrome 158 TestUFO 120 Hz、Safari 27.3、Flutter/LocalSend、Krita、System Settings 14+ 图标——当前版本待人工复验）
+  - **实机**：通过（自动化 360 s `bot-debug` / `Obs5Bench` / `P1DISP01` 与 3K CDC 视觉核验通过；手工真实应用回归，包括 Chrome 158 TestUFO 120 Hz、Safari 27.3、Flutter/LocalSend、Krita、System Settings 14+ 图标，当前版本待人工复验）
 - **证据类型**：`构建/单测` + `单轮实机`（`nm01`、`nm02`、`nm03`、`nm04a` 四轮同配置串联对比，全部仅采用 RAM `fastboot boot` 与只读 TWRP 日志回拉，零 UFS 写入）
 - **平台与依赖固定点**：
   - `NativeMetal`（分支 `feat/a740-bringup`）：

@@ -2,6 +2,9 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/GPU_BOOT_ARGS_REFERENCE.md)
 
+> [!WARNING]
+> **已弃用栈（`m2v`）/ 共享参数参考**：`m2v`（`metal2vulkan` + Turnip + `AdrenoMetal`）GPU 路线已弃用，不建议新移植采用；所有新开发请使用主线 **`NativeMetal`**（见 [../native-metal/README.md](../native-metal/README.md)）。本文仍保留共享内核启动参数与 `NativeMetal` 进程环境变量的查阅入口。
+
 本文档汇总 `AdrenoMetal`、`Adreno740`、`GopFramebuffer`、`DarwinBoot`、`UniXNU-sheng`（CPU/GPU 调频温控与 XNU 调度补丁）提供的内核启动参数，以及 `UniXNU/NativeMetal` 的进程环境变量。各条目分别标明上游默认值、本地默认值与经验证的回退设置（不限于 `=0`）。
 
 > [!NOTE]

@@ -10,7 +10,7 @@
 
 ## 1. 阶段结论（自动化单轮通过，遗留项已列明）
 
-**结论：`nm04a`（`846c4ae0`）通过了本轮 360 s `bot-debug` 自动化纯度/安全/稳定性检查，并修复了 `obs5_pass_fusion_matrix` 回归；但仍存在 3 项明确未闭环边界——`obs5_fetch_blend_order` 仍有 `8,233` 错像素（26/29 子项通过）、3 项桌面交互场景低于 `m2v` 峰值、系统设置 14+ 图标及真实应用交互尚未人工复验。按既定阶段目标先冻结当前基线并推送，上述剩余项转入后续 `nm04b` / 人工验收。**
+**结论：`nm04a`（`846c4ae0`）通过了本轮 360 s `bot-debug` 自动化纯度/安全/稳定性检查，并修复了 `obs5_pass_fusion_matrix` 回归；但仍存在 3 项明确未闭环边界：`obs5_fetch_blend_order` 仍有 `8,233` 错像素（26/29 子项通过）、3 项桌面交互场景低于 `m2v` 峰值、系统设置 14+ 图标及真实应用交互尚未人工复验。按既定阶段目标先冻结当前基线并推送，上述剩余项转入后续 `nm04b` / 人工验收。**
 
 - **纯度与安全红线 100% 满足**：`backend_mode=native-v2`、`native_v2_no_m2v_verified=true`、`m2v_runtime=false`、`turnip_runtime=false`、`linked_dylibs` 仅包含 10 个 Apple 系统框架/动态库（零 `m2v`/Turnip/Vulkan/`libLLVM`）；`gpu-bundle-system=1`（`3D-0` 零 Seatbelt 放宽）；`UEFI #9` + `DarwinBoot #7` + `Adreno740@18384cb4` + `GopFramebuffer@96c18349`；纯 RAM `fastboot boot`（零 UFS 刷写）。
 - **本轮 360 秒未观察到所列故障**：`BotDebugRunner PASS (0 failed checks)`，`0` GPU SMMU Fault、`0` Kernel Panic / SError、`0` `OODMEM`、`0` `nmv2-err`、`0` GPU/WebKit Seatbelt Deny、`0` `find` Deny、`0` 内存交换（`swap=0/0`）。
@@ -68,7 +68,7 @@
 人工检视本轮 3 张原始 `3048×2032` CDC 截图：
 
 1. **`t=130s` 桌面帧**：顶部菜单栏（`Finder` / 状态图标 / 居中刘海 / 时钟）、左侧日历/天气/照片圆角毛玻璃小组件、壁纸、`Data` 磁盘图标以及底部全部 18 个 Dock 图标均清晰，未见黑块、错位或色彩偏差。
-2. **`t=335s` 动画帧**：捕捉到 **Chrome 窗口 Genie 最小化进入 Dock 的单帧画面**——新标签页、地址栏与按钮随贝塞尔曲面平滑收拢，底层毛玻璃小组件与壁纸合成未观察到撕裂或 UBWC 花屏（注：单帧截图仅反映该时刻视觉结果，不能单独作为 `CP_SET_DRAW_STATE` 与 PM4 Ring 全路径正确性的充分证明）。
+2. **`t=335s` 动画帧**：捕捉到 **Chrome 窗口 Genie 最小化进入 Dock 的单帧画面**：新标签页、地址栏与按钮随贝塞尔曲面平滑收拢，底层毛玻璃小组件与壁纸合成未观察到撕裂或 UBWC 花屏（注：单帧截图仅反映该时刻视觉结果，不能单独作为 `CP_SET_DRAW_STATE` 与 PM4 Ring 全路径正确性的充分证明）。
 3. **`t=350s` 桌面帧**：Chrome 激活态桌面（小组件毛玻璃变暗）+ 壁纸与 Dock，未见伪影。
 
 > **说明**：自动化脚本在 `t=130s` 未自动打开系统设置窗口，因此 14+ 个系统设置 SF-symbol 图标的肉眼终验留待手动桌面验收（对应底层 `16 B` IOSurface 对齐修复 + `clear_stale_icon_caches` + 新 `gpu-build.json` 已合入 `nm03`/`nm04a` 并通过源码、单测与打包校验）。
