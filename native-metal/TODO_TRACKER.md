@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-14
+- **更新时间**：2026-12-20
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -166,6 +166,42 @@
   - **系统级 PSCI `0x4100c344` + RPMh 休眠集**：实测唤醒后全部 8 核存活，但降 `mmcx.lvl` 导致 `disp-standby=3` 下 `MDSS_CORE_GDSC` 掉电黑屏（拆出 `MMCX` 的修复尚待实机验证），暂不提上游 PR。
   - **混合 PSCI `mode=5`**：实机亮屏效率低、跳过率过高，已剔除。
 
+### 2026-12-19 至 2026-12-20：`NativeMetal` A740、USB-C DisplayPort、16 KiB 页表收敛、上游 PR 批量合入与 `disp-standby=3` 门控 DPU MMIO 根因定位
+
+- 进度状态：2026-12-19 已合入上游 `main`（全部 9 个实机验证 Ready PR 及 `GopFramebuffer#19` 均已合入）；当前仅剩 2 个 Ready PR（`UniXNU/UniXNU#399`、`UniXNU/LLM-Docs#13`）与 1 个 Draft PR（`UniXNU/NativeMetal#83`）处于打开状态。
+- **2026-12-19 已合入上游 `main`（经 `gh` 实时核验）**：
+  - `UniXNU/NativeMetal`：[UniXNU/NativeMetal#81](https://github.com/UniXNU/NativeMetal/pull/81)（`db624fa171b0a414a6fd400b20a479749941d123`，`2026-12-19T17:42:20Z`）：移除 `MTLB` 函数名 255 字节截断、实现 Metal 3 间接参数缓冲布局/编码器 SPI（`VFX.framework` / Weather 3D 天空）、在 `gen < 8` 上对运行时 FP16 `frcp`/`fdiv` 展宽至 FP32（`NM_AIR_NO_WIDEN_F16_DIV`）、补齐 `amplification_id`/`amplification_count`/SSBO 空指针比较/`cmpxchg.weak`、修复 A740 `FLUSH_PER_OVERLAP`、预留 Tier-2 空描述符槽 0 与 IB1 分段 `SP_GFX_BINDLESS_BASE` 恢复、修正 `NMV2Texture::gpuHandle` 返回 Tier-2 槽位及越界钳位，并将仅计算 `MTLHeap` 纹理默认设为 `TILED_6_3`（`NATIVE_METAL_DISABLE_HEAP_CS_ONLY_UBWC=0` 回退）。
+  - `UniXNU/QcomDwc3`：[UniXNU/QcomDwc3#3](https://github.com/UniXNU/QcomDwc3/pull/3)（`094920db1ce8348b079add904d037b815867c1b3`，`2026-12-19T17:45:41Z`）：`PS5169` 重定时器与 QMP COM DP Alt-Mode 协同钩子及 XDCI HS 保活。
+  - `UniXNU/GopFramebuffer`：[UniXNU/GopFramebuffer#19](https://github.com/UniXNU/GopFramebuffer/pull/19)（`8bb92fc1e1704e56be1f21cc49e606846bc11f9b`，`2026-12-19T10:37:15Z`，UBWC 4.0 伴生映射与扫描输出槽位钩子）与 [UniXNU/GopFramebuffer#18](https://github.com/UniXNU/GopFramebuffer/pull/18)（`53f49cd506aa8e07adcfda22a620a2c70671e5b6`，`2026-12-19T17:42:14Z`，`IOMobileFramebufferLegacy::protectionBits() -> 0`）。
+  - `UniXNU/ArmCpu`：[UniXNU/ArmCpu#14](https://github.com/UniXNU/ArmCpu/pull/14)（`13a27d44b1693cfe9073af6ab6264f8a307eccf7`，`2026-12-19T17:42:09Z`，外接显示活跃期间禁止 PSCI 空闲进入 `panel_off` 模式）。
+  - `UniXNU/UniXNU-sheng`：[UniXNU/UniXNU-sheng#221](https://github.com/UniXNU/UniXNU-sheng/pull/221)（`532d4a8c1ac122cde7fe7522ac2d65428a5789eb`，`2026-12-19T17:51:03Z`，`porting-record` CI 通过，合盖外接显示算力保持）、[UniXNU/UniXNU-sheng#222](https://github.com/UniXNU/UniXNU-sheng/pull/222)（`9da7713b42b460287333351d6e17ca30e3fb350f`，`2026-12-19T17:50:06Z`，`porting-record` CI 通过，opt-in 原生 USB-C DisplayPort Alt-Mode `dp=1|2|3` 与 `ShengExternalDisplay`，参考 `breezeczz/UniXNU-caihong`）与 [UniXNU/UniXNU-sheng#224](https://github.com/UniXNU/UniXNU-sheng/pull/224)（`fae2ec7be7bcf8cf7f0ced0c51d3bd74a1ecceb3`，`2026-12-19T17:47:50Z`，`porting-record` CI 通过，`Weather,WeatherWidget` `vmm-hide`、`AppPredictionClient`、`KeyStoreProbe` `-6`、面板冷启唤醒恢复加固、`bool sheng_display_standby_wait_awake()`、`platform-sleep-psci` 默认核级 `0x40000004`、`mem_bcm` 诊断及 GPU IFPC/非 IFPC GX MMIO/IRQ 防挂起）。
+  - `UniXNU/UniXNU`：[UniXNU/UniXNU#398](https://github.com/UniXNU/UniXNU/pull/398)（`0cae3a4b5c337cfcb446e0ed1d5e16be66d23709`，`2026-12-19T17:42:43Z`）与 `UniXNU/ShengUfs`：[UniXNU/ShengUfs#21](https://github.com/UniXNU/ShengUfs/pull/21)（`d9cdb02ce0f9a601224612cbbc791dc71c101801`，`2026-12-19T17:42:00Z`）：16 KiB `dyld`/`fsck_apfs` 代码签名重验根因修复与 `ShengUfs::configureVerification()` `PAGE_SIZE` 对齐。
+  - `UniXNU/AppleKeyStoreState`：[UniXNU/AppleKeyStoreState#4](https://github.com/UniXNU/AppleKeyStoreState/pull/4)（`22556aeea65a4f20655526dffe139d5b40dfb667`，`2026-12-19T17:42:04Z`，`-6` 豁免、selector 31、OOL 描述符 `prepare()`/`complete()`）。
+- **仍处于打开状态**：
+  - `UniXNU/UniXNU#399`（Ready）：`/Library/Apple` 内核期物化、`session-restorer` 触控板手势自愈、`MusicBridge` 逐 `trun` `data_offset`（Apple Music 音频已在重启后确认恢复正常；Music 视频仍待定位 `ExternalProtectionStatusChanged [Video = Protected]`）。
+  - `UniXNU/NativeMetal#83`（Draft）：Tier-2 bindless、preamble `ldg`、小于 16×16 LRZ、原子一致性及 argbuf CPU 同步防护（尚未上机验证）。
+- **已关闭的过期 / 替代 / 未上机验证 PR（2026-12-19）**：`UniXNU/UniXNU#334`、`#354`、`#400`；`UniXNU/UniXNU-sheng#109`、`#110`、`#111`、`#112`、`#174`、`#179`、`#223`；`UniXNU/Adreno740#33`（由已合入 `#39` `29ae992` 替代）、`#34`。
+- **跨 PR ABI 陷阱与已实机实锤的 `disp-standby=3` 回归（2026-12-20）**：
+  - **`UniXNU-sheng#224` 后合盖开盖直进引导根因**：`UniXNU-sheng#224` 将 `sheng_display_standby_wait_awake()` 从 `void` 改为 `bool`（对齐 `UniXNU-sheng#222` 的 `ShengDp.cpp` / `ShengExternalDisplay.cpp`），在 `inSystemSleep=1` 且 `disp-standby=3` 关断 `DISP_CC` 分支时钟期间返回 `false`。但 `UniXNU/GopFramebuffer` `main`（`53f49cd`）仍将其声明为 `extern "C" void sheng_display_standby_wait_awake(void)`，并在 `flipStagedNow()`、`stop()`、空帧 `directToBoot()`、直接槽位 `flip()` 与 GPU 回退 `directToBoot()` 上无视返回值继续写 DPU MMIO，向已关时钟的 `DISP_CC` 写入触发 `msg_mode=1` 无 panic 硬复位直进引导（快于 `BootLog` 2 s 刷盘窗口）。
+  - **实机 A/B 隔离矩阵（`sheng`，16 KiB CPU / 4 KiB GPU，macOS 27.3 `26C5035r`）**：
+    - `sleep_psci=0`、`wifi_sleep_off=0`、`panel_bias_sleep=0`、`disp_standby=3` → 直进引导。
+    - `sleep_psci=0`、`wifi_sleep_off=0`、`panel_bias_sleep=0`、`disp_standby=0` → 正常合盖唤醒。
+    - `sleep_psci=0x40000004`、`wifi_sleep_off=2`、`panel_bias_sleep=1`、`disp_standby=0` → 正常合盖唤醒（且无迟到帧的 321.7 s Idle Sleep + 电源键唤醒在 `disp_standby=3` 下也通过）。
+    - `sleep_psci=0x40000004`、`wifi_sleep_off=2`、`panel_bias_sleep=1`、`disp_standby=2`（仅 DCS 软待机，不关 `DISP_CC` 时钟）→ 正常开合盖看到登录界面。
+    - 外接 DP（`dp=3`）、带反向 PD 供电的 C2DP 线以及合盖主显示器切换亦已在实机验证正常。
+  - **后续修复（本地已完成主机测试，待推送提 PR 及重新打包上机）**：
+    - `UniXNU/GopFramebuffer`（`fix/wait-awake-sleep-mmio-guard`，本地提交 `cbc3217`，基于 `53f49cd`）：改回 `bool sheng_display_standby_wait_awake(void)`，新增 `waitDisplayAwake()` 并守卫 `flipStagedNow()`、`stop()`、空帧 `directToBoot()`、直接槽位 `flip()` 与 GPU 回退 `directToBoot()`；同步更新 `Test/check-scaled-swap.py` 的 UBWC 桩并补充直接槽位/空帧休眠跳帧测试（4/4 ASan/UBSan 主机套件全过）。
+    - `UniXNU/UniXNU-sheng`（本地提交 `2fc5061`）：`ShengDp.cpp` `dpWorker` 在 `sheng_display_standby_wait_awake()` 返回 `false` 时重挂 `wakePending` 并休眠重试（`check-sheng-dp-host.py` 220×2 全过）。
+  - **待复测观察**：合入 `GopFramebuffer` 守卫重编后，实机复验 Idle Sleep + DarkWake（`ON_STATE->ON_STATE f->9` 后接 `ON_STATE->SLEEP_STATE 9->0`）；已审计 `ShengSleep.cpp` 全部 11 个 quiesce 钩子对重复进入均为幂等（修复前一次 Idle Sleep 在进入 `ON_STATE->SLEEP_STATE` 2 s 后以 `msg_mode=1` 复位）。
+- 验证结果：
+  - 构建与单测：通过（`GopFramebuffer` `check-scaled-swap.py`、`check-color-matrix.py`、`check-console-handoff.py`、`check-fence-wait.py`；`UniXNU-sheng` `check-sheng-dp-host.py` 220×2、`check-display-standby-host.py` 212×2、`check-panel-power-host.py` 221×2、`check-sheng-sleep-host.py` 467、`check-log-formats.py` 148）。
+  - 实机：上述已合入 PR 均在 Xiaomi Pad 6S Pro（`sheng`，SM8550，Adreno 740，16 KiB CPU / 4 KiB GPU 混合页表，macOS 27.3 `26C5035r`）验证通过；`disp_standby=0/2` + `0x40000004` + `wifi_sleep_off=2` 合盖唤醒已实机通过；`GopFramebuffer` `cbc3217` 与 `ShengDp.cpp` `2fc5061` 尚未上机验证（`Not run on hardware`），待重编测试。
+- 新增确认的负结果与边界：
+  - **在确认 `GopFramebuffer` 已正确尊重 `bool sheng_display_standby_wait_awake()` 返回 `false` 之前，勿将 `disp-standby=3` 下的合盖直进引导误判为 `platform-sleep-psci=0x40000004` 故障**。
+  - **`gpuRestart()` 不可无条件以 `gGpuHfiReady` 阻止 `RBBM_SW_RESET_CMD`**（见 `UniXNU/UniXNU-sheng#224` 回归测试）。
+  - **PSCI 簇级深睡默认（`0x41000044`）**：在合盖唤醒路径上触发重启至 fastboot，因此 `ShengSleep.cpp` 默认核级 `0x40000004`。
+  - **亮屏桌面合成降频（`bright_save=2/3`）与 2 层 DPU 硬件合成**：继续排除在 Ready 上游 PR 之外。
+
 ---
 
 ## 2. `UniXNU/NativeMetal` PR 合并汇总（`feat/a740-bringup`）
@@ -196,7 +232,7 @@
 | [UniXNU/NativeMetal#62](https://github.com/UniXNU/NativeMetal/pull/62) | `feat(pm4,plan,rust)`: 核心引擎整合 PR（2/3）：管线绑定清 `last_pf_valid`、IB1 段尾清缓存/模板守卫/`SP_CS_NDRANGE_7`、4:2:2 raw 16-bit blit、桌面 BC1–BC7 + 非整块上传、单层 UBWC 跨距、owned 池重初始化、sRGB/NaN 清屏、`SB6_FS_TEX` 顺序、16 位格式、GMEM 裁剪/精确写回/1-draw SYSMEM/索引优化、Plan Arena、Method 21、emit 失败转储回放与增量 FFI（替代已关闭 `#20`/`#26`/`#29`/`#31`/`#33`–`#39`/`#59`/`#60` 及 `#21`/`#28`/`#45` Rust/FFI 侧） | `8a5da71fb02ab5ddc2cab6b4ff3271fc8a20981f` | 上游已合并至 `2077`（`5dec159125567c9d97af137849415d2e9bc73034`）；本地为 `b264bf8c` 祖先 | 构建：通过（`arm64e -O3 -fno-exceptions -Werror` + 上游 `.mm` 语法兼容）；单测：通过（`verify_schemas`、`pm4_a740_test` + `compiler_shim_test` ASan/UBSan、Rust 92/92 `-D warnings`）；实机：3-PR 集成驱动通过（本分支未单独上机） | 完全独立于 `feat/a740-bringup`，与 `#61` 零文件重叠；BC1–BC7 枚举对齐 `#19`/`#30`；配套内核 PR [UniXNU/Adreno740#33](https://github.com/UniXNU/Adreno740/pull/33) |
 | [UniXNU/NativeMetal#63](https://github.com/UniXNU/NativeMetal/pull/63) | `feat(objc,tests,tools)`: ObjC++ 运行时整合 PR（3/3）：主机测试框架 `run_objc_tests.py`（支持 mock-AIR 与真实 Mesa）、macOS 27 选择器与统一日志、链接/预载库与特化缓存、共享纹理句柄、反射驱动 bindless 切片与管线反射、CoreImage request 5、专用编译锁/QoS/WindowServer 实时线程、非整组 `dispatchThreads:`/根 BO 跟踪、BC1–BC7 + 非整块上传、GPU 时间戳与 `tools/nm-gpubench`（替代已关闭 `#22`–`#25`/`#27`/`#46`–`#52`/`#54`–`#58` 及 `#21`/`#28`/`#45`/`#53` ObjC 侧） | `f3ee25430be1c79b3307ff1e874ab0ca44a5b78e` | 上游已合并至 `2077`（`ff3d1c66b746912060fd916113612d96873d8511`）；本地为 `b264bf8c` 祖先 | 构建：通过；单测：通过（`run_objc_tests.py` mock-AIR 29/29 + 真实 Mesa 30/30）；实机：通过（本树零字节差异驱动实机全项验收） | 线性叠放于 `#61` + `#62` 之上；Photos 网格/原图、活动监视器小图标、App Store、台前调度全部正常 |
 | [UniXNU/NativeMetal#64](https://github.com/UniXNU/NativeMetal/pull/64) | `feat(a740,air,objc)`: 基于 `2077`（`d339595`）的 A740 与 Cyberpunk 2077 整合修复：Tier-2 `NM_AIR_FLAG_TIER2_ARGBUF`、FP16 片元导数展宽（`air-to-nir-v22`）、A740 自适应 1x `SYSMEM`/`GMEM` + 动态内存配额 + 持久化 AIR 缓存、单平面深度/模板 B2T/T2B、修复 `d339595` 克隆漏 ivar / 禁止 `@synchronized` / `host-mock` cfg | `20258a05af5c5648b0feb28f51e0792678073c11` | 上游已合并至 `main`（`6fd6a42b2a5a27045a5b5cdc330219f76f647126`）；本地经 `df82300` 合入 `feat/a740-bringup`（`b264bf8c` 祖先） | 构建：通过（`objc_sync_imports=0`，PAC `584 blr / 0 x30 left`）；单测：通过（`verify_schemas`、实 Mesa `test_air_v6_unit`、`pm4_a740_test`、Rust 92/92、实 Mesa `run_objc_tests.py`）；实机：通过（12 GiB `sheng` CP2077 `FSR2 Performance` 冷启 `8.44` / 热启 `7.97` / `1280×854` `8.74 FPS` 无伪影，Tier-2 `0/64`，单平面 D/S `0` 错） | 配套内核 PR [UniXNU/Adreno740#34](https://github.com/UniXNU/Adreno740/pull/34)；`MetalFX` 纯白过曝已消但 `MTLFXTemporalScaler` 仍有细密 `8×8` 砖纹 |
-| [UniXNU/Adreno740#33](https://github.com/UniXNU/Adreno740/pull/33) | `feat(abi,submit)`: Method 21 可变长提交清单（内核侧；附 `NativeAdrenoClient::open` 能力位修复） | `2e63cfe8074b56324c7037fb24a935b8058b50e5` | 上游待合并（指向 `main`）；本地已合并于 `3134f44`（`f85a890c` 祖先） | 构建：通过；单测：通过（主机 ASan/UBSan）；实机：通过（`sheng` R1–R16 全程走 Method 21，R16 `5,744/5,744` `175 us/submit`） | 8 GiB `sheng` R1–R16 完整实机回归验证 |
+| [UniXNU/Adreno740#33](https://github.com/UniXNU/Adreno740/pull/33) | `feat(abi,submit)`: Method 21 可变长提交清单（内核侧；附 `NativeAdrenoClient::open` 能力位修复） | `2e63cfe8074b56324c7037fb24a935b8058b50e5` | 已关闭（2026-12-19，由上游合入的 `UniXNU/Adreno740#39` `29ae992` 替代） | 构建：通过；单测：通过（主机 ASan/UBSan）；实机：通过（`sheng` R1–R16 全程走 Method 21，R16 `5,744/5,744` `175 us/submit`） | 8 GiB `sheng` R1–R16 完整实机回归验证 |
 | [UniXNU/Adreno740#34](https://github.com/UniXNU/Adreno740/pull/34) | `fix(submit,vm)`: 限幅 `snapshot()` IB 扫描（`16384 dwords / 50 ms` + CP 邻域优先）并将未映射 `peekWords()` 优化为 $O(S+N)$ | `8afde5b24c2118efd860a9263a3d6bd00e3f9871` | 上游待合并（指向 `main`）；未包含于本地 `Adreno740@f85a890c` | 构建：通过（已编入预链接 XNU 内核）；单测：通过（`test_vm` + `test_submit` ASan/UBSan `-Werror`，含 512K-dword 未映射 IB1 与 50 ms 超时回归）；实机：通过（12 GiB `sheng` 6 次连续切分辨率 `718–1012 ms` 零 221 s 卡死 + 6 轮 CP2077 零挂死） | 根治大 IB1 GPU hang recovery 独占全局锁 221 s 问题（见 2026-12-03 条目） |
 
 > 注：此前逐项拆分的 `UniXNU/NativeMetal#20`–`#29` 与 `#31`–`#60`（共 40 个 PR）已于 2026-12-02 统一关闭，由上述 `#61`–`#63` 完整替代并附带四项新增实机根因修复。
