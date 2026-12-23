@@ -21,6 +21,17 @@ macOS 通过 `IOAcceleratorES` 的 `MetalPluginName` 属性在 `/Library/GPUBund
   ```
 - **协议声明**：客户端（如 `MPSCommandBufferImageCache`）通过 `conformsToProtocol:` 检查对象类型，需声明以下 19 项协议：`MTLBuffer`、`MTLTexture`、`MTLLibrary`、`MTLFunction`、`MTLComputePipelineState`、`MTLRenderPipelineState`、`MTLSamplerState`、`MTLDepthStencilState`、`MTLEvent`、`MTLSharedEvent`、`MTLFence`、`MTLCommandQueue`、`MTLCommandBuffer`、`MTLCommandEncoder`、`MTLComputeCommandEncoder`、`MTLRenderCommandEncoder`、`MTLBlitCommandEncoder`、`MTLHeap`、`MTLBinaryArchive`。
 
+### 1.1 系统信息如何识别显卡与芯片
+
+“系统信息”不通过 Metal 发现显卡，仅有可用的 Metal 插件时，“图形卡/显示器”一栏仍为空。以下结论来自反汇编 macOS 27.2.1 的 `SPDisplaysReporter`，并在同一模块上替换输入属性核对：
+
+- **节点**：按名称匹配 `sgx` 服务（`IOServiceNameMatching("sgx")`），读取它的**第一个子节点**的属性。加速器须是该节点的第一个子节点。
+- **属性**：`model` 作为显卡名，`gpu-core-count` 作为核心数，`MetalPluginName` 决定是否显示 Metal 支持。
+- **不要设置 `device_type = sgx`**：设置后厂商固定显示为 Apple，显卡名改用芯片名。代价是不设置时该页不列出显示器；“系统设置 → 显示器”不受影响。
+- **芯片名**：来自设备树 `/product` 的 `product-soc-name`。XNU 用它填充 `machdep.cpu.brand_string`，系统信息与“关于本机”的“芯片”也读取它，缺失时显示 `Unknown`。只改名称，`hw.cpufamily` 保持未知，避免系统库按苹果芯片选择指令。
+
+状态：待合并，`UniXNU-sheng` `58f8ebb3`。同一改动已在 `sheng`（12 GiB，macOS 27.3 `26C5035r`）本地镜像上确认：`Chip` 为 `Snapdragon 8 Gen 2`，显卡为 `Adreno 740`、6 核。
+
 ## 2. 桌面与系统框架必实现的私有 SPI
 
 | 选择器 | 要求与实测调用场景 |

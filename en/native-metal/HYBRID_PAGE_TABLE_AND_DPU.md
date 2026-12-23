@@ -96,6 +96,13 @@ The `sheng` panel runs at fixed `120 Hz` (`8.333 ms` nominal period). `GopFrameb
 
 ---
 
+### 2.6 Mode Changes on an External Display
+
+- **Train the DisplayPort link again after a mode change**: Stopping `INTF_0` cuts the running stream; the sink loses lock and does not find it again. With a 1080p monitor on a dock, DPCD `0x202` read `0x00` from the change on, still so 1.5 s later. A mode that raises the link rate hides this, because the higher rate comes with a training.
+- **An HPD pulse is not an unplug**: An HDMI dock pulses HPD when its output changes. Taking a single bad status read for an unplug makes macOS lose the mode it has just set. Look at the link again first, and only then start a new discovery.
+
+Status: pending merge, `UniXNU-sheng` `ac7a2c66`. The same change ran on `sheng` (12 GiB, macOS 27.3 `26C5035r`) in a local image through five changes between 720p and 1080p: 50–53 ms from the request to the new picture (about 1.7 s before), and the monitor was never seen as unplugged.
+
 ## 3. Related Documents
 
 - Mainline `NativeMetal` architecture and hardware baseline: [README.md](README.md)
