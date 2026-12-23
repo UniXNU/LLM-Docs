@@ -94,14 +94,14 @@ The `sheng` panel runs at fixed `120 Hz` (`8.333 ms` nominal period). `GopFrameb
   - Separates ordinary next-vsync timestamps (`1 period + wake jitter <= P/16`) from explicit future presentation deadlines so 120 Hz animations are never trapped at 60 Hz (`16.67 ms`) by stale phase state.
 - **End-to-end diagnostics**: Enabling `gpu-trace=1` records display arrival, `fence_start`, `surf_ready`, hardware `CTL_FLUSH` latch timestamps, and `P1E10001` shadow fence telemetry (including `>= 8 ms` missed-flip counts) in the kernel GPU ring for direct correlation with `NativeMetal` traces.
 
----
-
 ### 2.6 Mode Changes on an External Display
 
 - **Train the DisplayPort link again after a mode change**: Stopping `INTF_0` cuts the running stream; the sink loses lock and does not find it again. With a 1080p monitor on a dock, DPCD `0x202` read `0x00` from the change on, still so 1.5 s later. A mode that raises the link rate hides this, because the higher rate comes with a training.
 - **An HPD pulse is not an unplug**: An HDMI dock pulses HPD when its output changes. Taking a single bad status read for an unplug makes macOS lose the mode it has just set. Look at the link again first, and only then start a new discovery.
 
 Status: pending merge, `UniXNU-sheng` `ac7a2c66`. The same change ran on `sheng` (12 GiB, macOS 27.3 `26C5035r`) in a local image through five changes between 720p and 1080p: 50–53 ms from the request to the new picture (about 1.7 s before), and the monitor was never seen as unplugged.
+
+---
 
 ## 3. Related Documents
 
