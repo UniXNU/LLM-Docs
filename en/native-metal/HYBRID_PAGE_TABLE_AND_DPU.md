@@ -82,6 +82,12 @@ To guarantee tear-free presentation, prevent use-after-retire corruption, and mi
 2. **Consumer sync (DPU → GPU Release / Retire Fence)**:
    - Hardware DPU 9.0 VBLANK and frame-latch confirmation (`CTL_FLUSH` completion) drive surface retirement.
    - Old BOs and `IOSurface` backing buffers are returned to GPU pools or unlocked for producer reuse only after the new frame is latched and the previous buffer is no longer being scanned out by any SSPP.
+3. **Async Display-Wake Scanout Wait Coordination (`Adreno740`)**:
+   - `Adreno740` defines a C-compatible `struct NativeAdrenoDisplayWakeInfo` (`done_abs`, `gen`, `state`; 16 bytes, offsets `0/8/12`, guarded by `NATIVE_ADRENO_DISPLAY_WAKE_INFO_DEFINED`) in `NativeAdrenoScanoutSync.h` and declares `native_adreno_display_wake_info()` (weak fallback in `NativeAdrenoUserClient.cpp` returning `false` / `NONE`).
+   - States distinguish `NONE (0)`, `ACTIVE (1)`, `READY (2)`, `CANCEL (3)`, and transient seqlock contention `CONTENDED (4)`, so retry exhaustion preserves the last valid snapshot rather than collapsing to `NONE`.
+   - `dispatchWithScanoutWait()` enforces 64-bit absolute Mach-time deadlines (`250 ms` base when awake, `250 ms` post-wake grace after confirmed `READY`, `1500 ms` hard cap), reacquires `g.lock` after every `<= 250 ms` slice to revalidate `live && client`, and emits rate-limited `[gpu scanout wait timeout]` logs (with `saw_wake`, `wake_state`, and `wake_gen`) after unlocking `g.lock`.
+   - Cancellations (`CANCEL`: system sleep, display-off request, or fault) are scoped by `cancelSeenAbs`, rejecting stale pre-cancel `READY` snapshots while allowing demonstrably newer completions to receive grace.
+   - **Board pairing and status**: `Adreno740` works standalone (keeping the `250 ms` base limit when no strong provider is linked); the `sheng` strong provider pairs on top of display standby clock-gate work (such as `UniXNU-sheng#291`). In addition, `GopFramebuffer` weak backlight hook defaults returning `kIOReturnUnsupported` stay compatible with board-side strong stubs (such as `UniXNU-sheng#306`). Verification: host tests and offline `arm64e` linkage passed; the wake-wait grace and standalone `GopFramebuffer` PR branches are not yet separately verified on hardware.
 
 ### 2.5 120 Hz Pacing Architecture
 
