@@ -82,6 +82,12 @@
 2. **消费者同步（DPU → GPU Release / Retire Fence）**：
    - DPU 9.0 硬件 VBLANK 与帧提交确认（`CTL_FLUSH` latch 完成）触发显示端退休信号；
    - 仅当新帧已在硬件上锁存扫描且旧帧不再被 SSPP 读取后，旧表面对应的 BO / `IOSurface` 才释放回 GPU 内存池或允许生产者重绘，彻底隔离写后读与扫出中覆写风险。
+3. **异步显示唤醒期间的扫出等待协调（`Adreno740`）**：
+   - `Adreno740` 在 `NativeAdrenoScanoutSync.h` 定义 C 兼容的 `struct NativeAdrenoDisplayWakeInfo`（`done_abs`、`gen`、`state`，大小 16 B，偏移 `0/8/12`，以 `NATIVE_ADRENO_DISPLAY_WAKE_INFO_DEFINED` 防重定义）及可选强实现钩子 `native_adreno_display_wake_info()`（弱默认桩在 `NativeAdrenoUserClient.cpp`，返回 `false` / `NONE`）。
+   - 状态枚举为 `NONE (0)`、`ACTIVE (1)`、`READY (2)`、`CANCEL (3)`、`CONTENDED (4)`；`CONTENDED` 仅用于显示端 seqlock 重试耗尽时保留上一有效快照，不误判为无提供方 `NONE`。
+   - `dispatchWithScanoutWait()` 使用 64 位绝对 Mach 时间上限（无唤醒基线 `250 ms`；确认 `READY` 后给予 `250 ms` 宽限；连续唤醒硬上限 `1500 ms`），每等待不超过一个 `250 ms` 时间片即释放并重取 `g.lock` 以复核 `live && client`，并在解锁 `g.lock` 后限频输出 `[gpu scanout wait timeout]`（含 `saw_wake`、`wake_state`、`wake_gen`）。
+   - 取消（`CANCEL`：系统睡眠、关屏请求或故障）按 `cancelSeenAbs` 限定作用域，仅拒绝早于取消时刻的旧 `READY`，不抑制后续已完成的唤醒。
+   - **板级配套与现状**：`Adreno740` 可独立合入（未提供强钩子时严格保持 `250 ms`）；`sheng` 板级强导出需基于显示待机门控改造（如 `UniXNU-sheng#291`）配合落地。验证说明：主机测试已通过；唤醒超时宽限的独立 PR 分支尚未单独上机验证。
 
 ### 2.5 120 Hz 节拍架构（Pacing）
 
