@@ -87,7 +87,7 @@
    - 状态枚举为 `NONE (0)`、`ACTIVE (1)`、`READY (2)`、`CANCEL (3)`、`CONTENDED (4)`；`CONTENDED` 仅用于显示端 seqlock 重试耗尽时保留上一有效快照，不误判为无提供方 `NONE`。
    - `dispatchWithScanoutWait()` 使用 64 位绝对 Mach 时间上限（无唤醒基线 `250 ms`；确认 `READY` 后给予 `250 ms` 宽限；连续唤醒硬上限 `1500 ms`），每等待不超过一个 `250 ms` 时间片即释放并重取 `g.lock` 以复核 `live && client`，并在解锁 `g.lock` 后限频输出 `[gpu scanout wait timeout]`（含 `saw_wake`、`wake_state`、`wake_gen`）。
    - 取消（`CANCEL`：系统睡眠、关屏请求或故障）按 `cancelSeenAbs` 限定作用域，仅拒绝早于取消时刻的旧 `READY`，不抑制后续已完成的唤醒。
-   - **板级配套与现状**：`Adreno740` 可独立合入（未提供强钩子时严格保持 `250 ms`）；`sheng` 板级强导出需基于显示待机门控改造（如 `UniXNU-sheng#291`）配合落地。另注：`GopFramebuffer` 可选背光钩子的弱默认桩（返回 `kIOReturnUnsupported`）兼容板级强实现（如 `UniXNU-sheng#306`）。验证说明：主机测试与离线 `arm64e` 链接已通过；唤醒超时宽限与 `GopFramebuffer` 独立 PR 分支尚未单独上机验证。
+   - **板级配套与现状**：`Adreno740` 可独立合入（未提供强钩子时严格保持 `250 ms`）；`sheng` 板级强导出需基于显示待机门控改造（如 `UniXNU-sheng#291`）配合落地。验证说明：主机测试已通过；唤醒超时宽限的独立 PR 分支尚未单独上机验证。
 
 ### 2.5 120 Hz 节拍架构（Pacing）
 
