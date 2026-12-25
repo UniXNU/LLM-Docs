@@ -2,7 +2,7 @@
 
 > **Language**: [简体中文](../../native-metal/TODO_TRACKER.md) | English
 
-- **Last Updated**: 2026-12-14
+- **Last Updated**: 2026-12-26
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
 - **Hardware Baseline**: Xiaomi Pad 6S Pro (`sheng`, 8 / 12 GiB, SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×2032 @ 120 Hz`), macOS 27.3 `26C5035r`
 - **Key Boot Args**: `gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0` (default `gpu_backend = "native"`); see [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) for the 120 Hz benchmark suite
@@ -12,6 +12,13 @@
 ---
 
 ## 1. Current Overall Status
+
+### Two-lane HBR3 for 4K60 SDR on sheng
+
+- [UniXNU-sheng#316](https://github.com/UniXNU/UniXNU-sheng/pull/316) is pending merge. An agent built the image, ran the host tests and collected device diagnostics. The device owner confirmed visible output and switched modes. The RAM boot used a 16 GiB sheng running macOS 27.3 (26C5035r) with `dp=3`.
+- A USB-C dock connected to a P275MV PLUS over HDMI advertised two HBR2 lanes in the base DPCD block. The original driver selected 1440p60. The training interval byte was `0x81`, and the extended block at `0x2200` reported two HBR3 lanes. The 527.85 MHz timing needs 12.6684 Gbit/s and exceeded the original budget with a 5% guard. The new ceiling applies only to two-lane HBR3.
+- `sysctl -n kern.unixnu_dp_status` and CoreGraphics confirmed 3840×2160 at 60 Hz SDR. The USB hubs and Ethernet adapter enumerated at SuperSpeed. After the connection settled, a manual switch to 1440p60 and back kept the link at HBR3 with zero underruns and UBWC errors.
+- `python3 scripts/check-sheng-dp-host.py` passed 331 checks each in C11 and C++17. Host simulations covered invalid capabilities and fallback after failed training. The 4K desktop uses 1920×1080 at 2× scale. Selecting 2560×1440 changes the output timing. A 1440p HiDPI desktop over a 4K signal and external HDR remain unverified.
 
 ### Desktop Rendering and Core App Correctness Convergence (Phase 3 / Phase 4 Functional Closure)
 

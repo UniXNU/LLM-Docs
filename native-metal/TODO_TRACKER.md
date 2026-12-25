@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-14
+- **更新时间**：2026-12-26
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -12,6 +12,13 @@
 ---
 
 ## 1. 当前总体状态
+
+### sheng 外接屏通过双通道 HBR3 输出 4K60 SDR
+
+- [UniXNU-sheng#316](https://github.com/UniXNU/UniXNU-sheng/pull/316) 待合并。Agent 完成构建、主机测试和实机采样，设备使用者确认画面并手动切换模式。测试使用 16 GiB sheng、macOS 27.3（26C5035r）、`dp=3` 和 RAM 临时启动。
+- 同一 USB-C 扩展坞通过 HDMI 连接 P275MV PLUS。基础 DPCD 声明 HBR2 双通道，原驱动选中 1440p60。训练间隔字节为 `0x81`，读取 `0x2200` 扩展表得到 HBR3 双通道。527.85 MHz 时序需要 12.6684 Gbit/s，超过原有 5% 余量下的限制。新上限只作用于双通道 HBR3。
+- `sysctl -n kern.unixnu_dp_status` 与 CoreGraphics 确认 3840×2160 60 Hz SDR。USB 集线器与网卡同时以 SuperSpeed 枚举。接入稳定后，手动切到 1440p60 再切回 4K60，链路保持 HBR3，欠载与 UBWC 错误计数均为零。
+- `python3 scripts/check-sheng-dp-host.py` 在 C11 和 C++17 下各通过 331 项检查。无效扩展表和训练失败回退用主机模拟验证。当前 4K 桌面为 1920×1080 两倍缩放。选择 2560×1440 会改变输出时序。保留 4K 信号的 1440p HiDPI 与外屏 HDR 仍待验证。
 
 ### 桌面渲染与核心应用正确性收敛（Phase 3 / Phase 4 功能闭环）
 
