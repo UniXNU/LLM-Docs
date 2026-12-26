@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-14
+- **更新时间**：2026-12-26
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -12,6 +12,20 @@
 ---
 
 ## 1. 当前总体状态
+
+### sheng 外接屏在 4K60 下使用 2560×1440 HiDPI
+
+- [UniXNU-sheng#321](https://github.com/UniXNU/UniXNU-sheng/pull/321) 待合并。实机镜像同时包含缩放改动（`cca54eb93923`）和 [#316](https://github.com/UniXNU/UniXNU-sheng/pull/316) 的双通道 HBR3 支持。合用时 5 个驱动文件与实测源码完全一致。Agent 在下述 sheng 和 HDMI 扩展坞上完成构建验证与采样，使用者检查了左右两半画面。
+- 只在热插拔时发布缩放能力，WindowServer 仍显示 6 档。在首次接入之前通过 `startHardware` 发布后，系统列出 28 档。全程使用原生模式，无需显示覆盖文件或虚拟屏。
+- 2560×1440 两倍缩放使用 5120×2880 线性缓冲，VIG2/3 将画面缩至 3840×2160 60 Hz SDR，USB 3 保持在线。30 秒内 `kern.unixnu_dp_status` 记录 374 次缩放提交，欠载、UBWC 错误和缩放拒绝均为零。文字清晰，整屏无可见接缝。切回 1920×1080 两倍缩放后恢复 DMA 直接输出。安装后重启并重新接入扩展坞，系统再次选中 2560×1440 高清档。
+- 在主线加入 #321 后，主机测试通过 C11 和 C++17 各 330 项 DP 核心检查、797 项管线检查及 DPU9 后端测试。叠加 #316 后核心检查增至每种语言 359 项。缩放时的 UBWC 路径由主机模拟验证。实机覆盖这台显示器的单图层 4K60 SDR。其他显示器、长时间负载、休眠唤醒及外屏 HDR 待验证。
+
+### sheng 外接屏通过双通道 HBR3 输出 4K60 SDR
+
+- [UniXNU-sheng#316](https://github.com/UniXNU/UniXNU-sheng/pull/316) 待合并。Agent 完成构建、主机测试和实机采样，设备使用者确认画面并手动切换模式。测试使用 16 GiB sheng、macOS 27.3（26C5035r）、`dp=3` 和 RAM 临时启动。
+- 同一 USB-C 扩展坞通过 HDMI 连接 P275MV PLUS。基础 DPCD 声明 HBR2 双通道，原驱动选中 1440p60。训练间隔字节为 `0x81`，读取 `0x2200` 扩展表得到 HBR3 双通道。527.85 MHz 时序需要 12.6684 Gbit/s，超过原有 5% 余量下的限制。新上限只作用于双通道 HBR3。
+- `sysctl -n kern.unixnu_dp_status` 与 CoreGraphics 确认 3840×2160 60 Hz SDR。USB 集线器与网卡同时以 SuperSpeed 枚举。接入稳定后，手动切到 1440p60 再切回 4K60，链路保持 HBR3，欠载与 UBWC 错误计数均为零。
+- `python3 scripts/check-sheng-dp-host.py` 在 C11 和 C++17 下各通过 331 项检查。无效扩展表和训练失败回退用主机模拟验证。单独使用 #316 时，4K 桌面为 1920×1080 两倍缩放，选择 2560×1440 会改变输出时序。独立缩放改动的实测结果见上节。
 
 ### 桌面渲染与核心应用正确性收敛（Phase 3 / Phase 4 功能闭环）
 
