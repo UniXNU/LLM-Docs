@@ -293,3 +293,17 @@
   - `UniXNU/UniXNU-sheng`：[UniXNU/UniXNU-sheng#335](https://github.com/UniXNU/UniXNU-sheng/pull/335)（合并 SHA `04345d718d6b9607e90074b23a3c30df30043d96`），补齐单层 DP 二段式 `CTL_1` 停管与失败槽位保活、热插拔代数令牌、引用计数 IFPC OOB（含活体 GX 检查与晚到 ACK 回收）及单层 UBWC 伴生态登记表；[UniXNU/UniXNU-sheng#336](https://github.com/UniXNU/UniXNU-sheng/pull/336)（合并 SHA `db0f873b6d90547d625a09c9f395d4856f3ac8b1`），补齐 64 位打包睡眠/开盖代数 CAS、背光唤醒定时器串行化与 600 ms 盲退、以及可中断面板上下电（`SHENG_PANEL_ERR_ABORTED = -1000`）。
 - 已知边界：`NativeMetal` `100be55` 上既有的 2 个 ObjC 用例失败（`test_library_specialized_function_cache` 与 `test_bc1_to_bc7_textures_uploads_and_blits`）未在本批改动中触及。
 - 下一步：在 `UniXNU-sheng` 更新 `configs/companion-pins.toml` 并发布 `v1.0.1` Tag/Release，随后在实机回归。
+
+### 2026-12-27 私有线性纹理之间的非对齐拷贝（Adreno 650 地图文字缺失）
+
+- 状态：待合并（代码 PR：[UniXNU/NativeMetal#146](https://github.com/UniXNU/NativeMetal/pull/146)）
+- 验证：构建：基线本身失败（主机测试构建，见“已知边界”），本地绕过后通过；单元测试：新增测试通过，见“结果”；实机：此修订未验证
+- 基线：`UniXNU/NativeMetal` `7634a87c3d356a65a22dac755a8c1d69215c922a`；PR head `cab15121ee7e4f5ac562ff5342127c641e89e856`
+- 证据类型：构建/单元测试；另有同一改动在较旧基线上的单次实机验证
+- 结果：
+  - 两个私有线性纹理之间执行 `copyFromTexture:` 时，若区域未按 4 字节或 64 字节对齐，或源与目标范围重叠，整个命令缓冲会失败，并报 `sub-rect linear copyFromTexture requires CPU-mapped textures`。设备上的私有纹理没有 CPU 映射。macOS 地图用这种方式拷贝每像素一字节的文字图集，因此地图文字缺失。
+  - 这类拷贝现改用 `_stagedTiledCopyFromTexture:` 的 64 字节行距暂存缓冲。对齐的拷贝仍走直接 blit。
+  - 新增主机测试 `test_private_linear_unaligned_subrect_copy`：无此改动时失败，有此改动时通过。
+  - 实机：小米平板 6（`pipa`，Adreno 650，macOS 27.3 `26C5035r`）上地图文字正常显示，使用的是 `0389d5fdb4c1875636ea702c91396a204ecc29da` 加 A650 移植与同一改动。Adreno 740 与 750 未验证。
+- 已知边界：基线上的主机测试无法编译：`nm_v2_test_idle_iosurface_count` 重复定义，`nm_v2_iosurface_has_external_owner` 未使用而触发 `-Werror`。本地绕过这两处后，`test_library_specialized_function_cache`、`test_bc1_to_bc7_textures_uploads_and_blits` 与 `test_r4_purgeable_memory_chrome_and_gl_apis` 无论有无此改动都失败；最后一项之后的测试未运行。
+- 下一步：在 Adreno 740 或 750 设备上用此修订运行地图。

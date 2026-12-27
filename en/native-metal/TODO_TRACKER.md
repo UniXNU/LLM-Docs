@@ -293,3 +293,17 @@
   - `UniXNU/UniXNU-sheng`: [UniXNU/UniXNU-sheng#335](https://github.com/UniXNU/UniXNU-sheng/pull/335) (merge SHA `04345d718d6b9607e90074b23a3c30df30043d96`), adding two-stage DP `CTL_1` stop with failed-stop slot pinning, hotplug event tokens, refcounted IFPC OOB (with live-GX check and late-ACK reconciliation), and the single-layer owned UBWC companion registry; [UniXNU/UniXNU-sheng#336](https://github.com/UniXNU/UniXNU-sheng/pull/336) (merge SHA `db0f873b6d90547d625a09c9f395d4856f3ac8b1`), adding packed 64-bit sleep/lid generation CAS, serialized backlight wake timers with 600 ms blind fallback, and abortable panel power (`SHENG_PANEL_ERR_ABORTED = -1000`).
 - Known boundaries: Two pre-existing ObjC test failures on `NativeMetal` `100be55` (`test_library_specialized_function_cache` and `test_bc1_to_bc7_textures_uploads_and_blits`) are untouched by this batch.
 - Next steps: Update `UniXNU-sheng` `configs/companion-pins.toml`, publish `v1.0.1` tag/release, and run hardware regression.
+
+### 2026-12-27 Unaligned copies between private linear textures (missing map text on Adreno 650)
+
+- Status: Pending Merge (code PR: [UniXNU/NativeMetal#146](https://github.com/UniXNU/NativeMetal/pull/146))
+- Verification: Build: Fail on the baseline itself (host test build, see Known boundary), Pass with a local workaround; Unit Tests: Pass for the new test, see Result; Hardware: Not Verified for this revision
+- Baseline: `UniXNU/NativeMetal` `7634a87c3d356a65a22dac755a8c1d69215c922a`; PR head `cab15121ee7e4f5ac562ff5342127c641e89e856`
+- Evidence type: Build/Unit Test, plus Single-Run Hardware of the same change on an older base
+- Result:
+  - `copyFromTexture:` between two private linear textures failed the whole command buffer with `sub-rect linear copyFromTexture requires CPU-mapped textures` when the region was not 4-byte or 64-byte aligned, or when source and destination overlapped. Private textures have no CPU mapping on the device. macOS Maps copies its one-byte-per-pixel label atlas this way, so map text was missing.
+  - These copies now use the 64-byte-pitched staging buffer of `_stagedTiledCopyFromTexture:`. Aligned copies keep the direct blit.
+  - The new host test `test_private_linear_unaligned_subrect_copy` fails without the change and passes with it.
+  - Hardware: on a Xiaomi Pad 6 (`pipa`, Adreno 650, macOS 27.3 `26C5035r`) the map text appears, with the same change on `0389d5fdb4c1875636ea702c91396a204ecc29da` plus an A650 port. Adreno 740 and 750 are not verified.
+- Known boundary: On the baseline the host test suite does not compile: `nm_v2_test_idle_iosurface_count` is defined twice and `nm_v2_iosurface_has_external_owner` is unused under `-Werror`. With both worked around locally, `test_library_specialized_function_cache`, `test_bc1_to_bc7_textures_uploads_and_blits` and `test_r4_purgeable_memory_chrome_and_gl_apis` fail with and without this change. The tests after the last one were not run.
+- Next: Run Maps on an Adreno 740 or 750 device with this revision.
