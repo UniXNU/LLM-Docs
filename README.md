@@ -27,6 +27,7 @@
 
 ## `reports/` (实机验收与整合清单)
 
+- [reports/UKE_A732_NATIVEMETAL_AND_TURNIP_WSI_REPORT_2026-12-21.md](reports/UKE_A732_NATIVEMETAL_AND_TURNIP_WSI_REPORT_2026-12-21.md)：`uke`（SM7675 / Adreno 732 `0x43030b00`）`NativeMetal` A732 适配与 UBWC4-UCHE/GMEM 策略对齐、原生 Turnip Vulkan 1.4.354 Darwin WSI 直通（`TurnipDarwinWSI`）实机对比、负结果与 SM7675 DPU9 MPO 边界审计
 - [reports/SHENG_MC120_OPTIMIZATION_REPORT.md](reports/SHENG_MC120_OPTIMIZATION_REPORT.md)：`sheng` Minecraft R1–R12 本地实机优化报告（四仓本地提交、静态与 `5.6 m/s` 动态森林结果、3K 测试、负结果与安全边界；待合入上游）
 - [reports/TestTodo.md](reports/TestTodo.md)：此前 `sheng` 8 GiB NativeGPU R1–R16 实机快照与总验收清单（启动内存回收、系统内存压降、ShaderCache 门禁、120 Hz/Chrome 液态玻璃与历史 Minecraft R11–R16）
 - [reports/2PRs_TodoList.md](reports/2PRs_TodoList.md)：28 PR 本地整合验收与上游合并逐组核对清单（基线 2026-12-02）
