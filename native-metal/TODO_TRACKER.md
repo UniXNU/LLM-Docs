@@ -13,6 +13,19 @@
 
 ## 1. 当前总体状态
 
+### 2026-12-30 Adreno 690 移植中的通用修复
+
+**进行中**. 代码 PR 仍为草稿, 尚未合并. PR 提交已通过主机测试, 尚未在任何实机上运行. A740 和 A750 未验证.
+
+| 代码及验证记录 | 主线基准 | PR 提交 |
+| --- | --- | --- |
+| [UniXNU/NativeMetal#164](https://github.com/UniXNU/NativeMetal/pull/164) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `66446573b038a776be0d5f180826788dc369f3fc` |
+
+- **改动**. 线段改用 Bresenham 模式. 修正 UBWC 各级 mip 的读写依赖. 多重采样深度和模板通过绘制解析. XR10 伴生表面保留 CPU 已写入的内容. 着色器缓存可在 WebKit GPU 进程的沙盒中使用. 支持深度模板的 mip 和数组切片复制. Mesh 和 tile 管线返回错误. 支持平铺 mipmap 数组首个切片的视图. 图元重启仅用于条带. sRGB 多重采样解析按线性值求平均.
+- **实机**. Radxa Dragon Q8B (SC8280XP, Adreno 690), macOS 27.3 (26C5035r) 和 27.3.1 (26C91). 相同改动运行在为该 GPU 移植的驱动中, 基于 `46e522a`, 并非 PR 提交本身.
+- **主机**. `verify_schemas.py`, `verify_mesa_pin.py`, `run_cpp_tests.py` 和 `cargo test --workspace` 均通过. 因缺少 `cffdump` 跳过包解码核对. macOS 27 插件构建通过.
+- **下一步**. 在 A740 上测试 PR 提交: 线段, sRGB, 深度和模板的 4x 解析, 以及逐级绘制的 mip 链.
+
 ### 2026-12-30 A740 纹理屏障和 SYSMEM 清屏
 
 **进行中**. 代码 PR 仍为草稿, 尚未合并. PR 提交已通过主机测试. 实机验证使用含这两项改动的驱动构建, 其余屏障代码与主线基准有差异.
