@@ -13,6 +13,24 @@
 
 ## 1. 当前总体状态
 
+### 2026-12-30 `ir3_nosalu` 图形常量分区遗漏（与 PR `#134` 关联）
+
+- **现象**：在 SM8550 (Adreno 740)、macOS 27.3 (`26C5035r`) 上合入 [UniXNU/NativeMetal#134](https://github.com/UniXNU/NativeMetal/pull/134)（将符合条件的 Fragment 着色器路由到 `ir3_nosalu`）后，`WindowServer` 启动即以 `SIGABRT` 循环崩溃（每 ~10 秒一次），表现为黑屏或锁屏完全冻结。两组隔离实测（完整集成构建与仅替换 GPU 插件的对照构建）均在 `.ips` 终止信息中复现同一错误：
+  - `VS/FS AIR linkage failed (status=-13, vs=fixed_vert_lph_gen[cl=16], fs=fixed_frag_lph_cpf[cl=512])`
+  - `spec=PBGRA_Xghfc`
+- **根因**：`cpp/air-to-nir/src/air_to_nir_cabi.cpp` 的 `apply_gfx_const_partition`（`max_const_geom=128`、`max_const_frag=384`，总预算 `512` vec4s）仅应用给了 `ctx->ir3`、`ctx->ir3_safe`、`ctx->ir3_gfx` 和 `ctx->ir3_gfx_safe`，漏掉了 `ctx->ir3_nosalu` 与 `ctx->ir3_nosalu_safe`。Mesa 对 `MESA_SHADER_COMPUTE` 不读取 `max_const_geom`/`max_const_frag`（`ir3_shader.h`），因此此前仅 Compute 使用 `ir3_nosalu` 时未暴露；一旦 Fragment 走上 `ir3_nosalu` 路径，默认 `max_const_frag=512` 会耗尽整个共享常量文件，导致 `eff_vs_cl (16) + eff_fs_cl (512) = 528 > 512`，`nm_air_link_vs_fs` 返回 `NM_AIR_ERR_IR3_COMPILE_FAILED (-13)`。
+- **主机对照（macOS 27.3 `QuartzCore.framework/Versions/A/Resources/default.metallib` + `fixed_vert_lph_gen[cl=16]`）**：
+
+| 片元着色器 | 模式 | 修复前（未分区 `ir3_nosalu`） | 修复后（`128/384` 分区） |
+| --- | --- | --- | --- |
+| `fixed_frag_lph_cph` | `fc_generic=1` | `fs_cl=448`, `link_st=0` | `fs_cl=384`, `link_st=0` |
+| `fixed_frag_lph_cph` | `fc=all1` | `fs_cl=512`, `link_st=-13` | `fs_cl=384`, `link_st=0` |
+| `fixed_frag_lph_cpf` | `fc_generic=1` | `fs_cl=440`, `link_st=0` | `fs_cl=384`, `link_st=0` |
+| `fixed_frag_lph_cpf` | `fc=all1` | `fs_cl=512`, `link_st=-13` | `fs_cl=384`, `link_st=0` |
+| `fixed_frag_lpf_cpf`（跨 `lph` VS，仅验上限） | `fc=all1` | `fs_cl=512`, `link_st=-13` | `fs_cl=384`, `link_st=-8` |
+
+- **缓存与实机说明**：若已运行过未打补丁的 `#134` 构建，`air-v3` 磁盘缓存中可能已写入 `cl=512` 条目；升级时需清理 `air-v3` 或在编译器修订串中增加区分后缀（如 `-gc384`）以强制重编。该修复在集成构建中已于 `sheng`（Adreno 740）实机进入桌面，`WindowServer` 无崩溃。上游 `main` PR 仅补齐分区与 `test_air_to_ir3.cpp` 断言（未改动 `main` 修订串）。
+
 ### 2026-12-30 A740 纹理屏障和 SYSMEM 清屏
 
 **进行中**. 代码 PR 仍为草稿, 尚未合并. PR 提交已通过主机测试. 实机验证使用含这两项改动的驱动构建, 其余屏障代码与主线基准有差异.

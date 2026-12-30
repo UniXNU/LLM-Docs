@@ -13,6 +13,24 @@
 
 ## 1. Current Overall Status
 
+### 2026-12-30 Missing graphics constant partition on `ir3_nosalu` (related to PR `#134`)
+
+- **Symptom**: On SM8550 (Adreno 740), macOS 27.3 (`26C5035r`), integrating [UniXNU/NativeMetal#134](https://github.com/UniXNU/NativeMetal/pull/134) (which routes eligible fragment shaders to `ir3_nosalu`) caused `WindowServer` to crash-loop with `SIGABRT` every ~10 seconds (black screen or completely frozen lock screen). Both a full integrated build and an isolated GPU-only build produced the exact same termination message in `.ips` reports:
+  - `VS/FS AIR linkage failed (status=-13, vs=fixed_vert_lph_gen[cl=16], fs=fixed_frag_lph_cpf[cl=512])`
+  - `spec=PBGRA_Xghfc`
+- **Root cause**: `apply_gfx_const_partition` (`max_const_geom=128`, `max_const_frag=384` within the 512-vec4 shared graphics constant file) in `cpp/air-to-nir/src/air_to_nir_cabi.cpp` was applied to `ctx->ir3`, `ctx->ir3_safe`, `ctx->ir3_gfx`, and `ctx->ir3_gfx_safe`, but omitted `ctx->ir3_nosalu` and `ctx->ir3_nosalu_safe`. Mesa ignores `max_const_geom`/`max_const_frag` for `MESA_SHADER_COMPUTE` (`ir3_shader.h`), so the bug stayed hidden while only compute shaders used `ir3_nosalu`. Once fragment shaders took the `ir3_nosalu` path, default `max_const_frag=512` exhausted the shared file so `eff_vs_cl (16) + eff_fs_cl (512) = 528 > 512`, making `nm_air_link_vs_fs` return `NM_AIR_ERR_IR3_COMPILE_FAILED (-13)`.
+- **Host comparison (macOS 27.3 `QuartzCore.framework/Versions/A/Resources/default.metallib` with `fixed_vert_lph_gen[cl=16]`)**:
+
+| Fragment shader | Mode | Before (unpartitioned `ir3_nosalu`) | After (`128/384` partition) |
+| --- | --- | --- | --- |
+| `fixed_frag_lph_cph` | `fc_generic=1` | `fs_cl=448`, `link_st=0` | `fs_cl=384`, `link_st=0` |
+| `fixed_frag_lph_cph` | `fc=all1` | `fs_cl=512`, `link_st=-13` | `fs_cl=384`, `link_st=0` |
+| `fixed_frag_lph_cpf` | `fc_generic=1` | `fs_cl=440`, `link_st=0` | `fs_cl=384`, `link_st=0` |
+| `fixed_frag_lph_cpf` | `fc=all1` | `fs_cl=512`, `link_st=-13` | `fs_cl=384`, `link_st=0` |
+| `fixed_frag_lpf_cpf` (cross-`lph` VS, cap check only) | `fc=all1` | `fs_cl=512`, `link_st=-13` | `fs_cl=384`, `link_st=-8` |
+
+- **Cache & device notes**: Environments that already ran an unpatched `#134` build may hold poisoned `cl=512` entries in `air-v3`; clear `air-v3` or add a compiler revision suffix (such as `-gc384`) when deploying the fix. On `sheng` (Adreno 740), a combined build with the partition and `-gc384` suffix booted to the desktop with zero `WindowServer` crashes. The standalone upstream `main` PR applies the partition and tightens `test_air_to_ir3.cpp` without churning `main`'s compiler revision string.
+
 ### 2026-12-30 A740 texture barriers and SYSMEM clears
 
 **In progress**. The code PR is an unmerged draft. The PR head passed host tests. Device results cover the same two changes in a combined driver build with a different barrier baseline.
