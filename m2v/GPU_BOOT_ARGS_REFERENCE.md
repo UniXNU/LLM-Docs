@@ -155,9 +155,6 @@ SM8550-AB `GpuPowerProbe.cpp` 的 GPU OPP 档位表 `kGpuMHz[9]` 中，有效档
 | `NM_V2_ZERO_FULL_DESC_SLICE` | 默认关闭（选择性清零） | 未设、空串或首字符 `0` 为假；其余非空首字符为真（如 `1`，注意字符串 `false` 首字符亦判真） | 静态局部变量首次调用时缓存 | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | 开启后恢复每次整段清零描述符切片 |
 | `NATIVE_METAL_DISABLE_CS_TEX_UCHE` | 主线默认开启快速路径. [UniXNU/NativeMetal#155](https://github.com/UniXNU/NativeMetal/pull/155) 仅在 A740 上默认关闭. | 未设或空串使用芯片默认值. 首字符为 `0` 时开启快速路径, 其余非空值关闭. | 首次使用时缓存覆盖值 | `cpp/pm4-a740/src/ib_writer.cpp` → `emit_a740_barrier_ex` | 控制 `cs_to_cs_buf` 的着色器纹理快速路径, 不影响缓冲区路径. |
 | `NATIVE_METAL_DISABLE_FAST_CLEAR_SYNC` | 主线默认开启快速路径. [UniXNU/NativeMetal#155](https://github.com/UniXNU/NativeMetal/pull/155) 仅在 A740 上默认关闭. | 未设或空串使用芯片默认值. 首字符为 `0` 时开启快速路径, 其余非空值关闭. | 首次使用时缓存覆盖值 | `cpp/pm4-a740/src/ib_writer.cpp` → `emit_a740_sysmem_clear_sync` | 控制 A2D SYSMEM 清屏后是否只同步 CCU. 关闭后使用完整屏障. |
-| `NATIVE_METAL_A740_CLEAR_SYNC_MASK` | 主线无此变量. [UniXNU/NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172) 不设时不启用. | `0..15` | 首次使用时缓存 | `cpp/pm4-a740/src/ib_writer.cpp` | 实验用. 选择 A740 SYSMEM 清屏后发出的事件. |
-| `NATIVE_METAL_A740_CS_TEX_UCHE_STRICT_IMG` | 主线无此变量. [UniXNU/NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172) 默认关闭. | 仅 `1` 开启 | 首次使用时缓存 | `cpp/pm4-a740/src/ib_writer.cpp` | 实验用. 按图像写入状态决定纹理屏障能否走快速路径. |
-| `NATIVE_METAL_A740_GMEM_MIN_DRAWS` | 主线无此变量. [UniXNU/NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172) 不设时用驱动阈值. | `1..256` | 首次使用时缓存 | `cpp/pm4-a740/src/a740_tuning.hpp` | 实验用. 调整渲染通道转入 GMEM 的最少绘制次数. |
 
 ## 7. 观测与诊断参数
 
