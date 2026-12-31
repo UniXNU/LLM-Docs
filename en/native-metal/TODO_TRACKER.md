@@ -2,7 +2,7 @@
 
 > **Language**: [简体中文](../../native-metal/TODO_TRACKER.md) | English
 
-- **Last Updated**: 2026-12-30
+- **Last Updated**: 2026-12-31
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
 - **Hardware Baseline**: Xiaomi Pad 6S Pro (`sheng`, 8 / 12 GiB, SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×2032 @ 120 Hz`), macOS 27.3 `26C5035r`
 - **Key Boot Args**: `gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0` (default `gpu_backend = "native"`); see [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) for the 120 Hz benchmark suite
@@ -12,6 +12,31 @@
 ---
 
 ## 1. Current Overall Status
+
+### 2026-12-31 sheng content ordering, odd video crops and driver memory reclaim
+
+**Pending merge**. None of the three PRs is merged. The PR heads passed host tests. Device results come from builds that held these changes together. The driver source is identical to its PR head. The two display PRs have not run on hardware alone, and the kernel also held other changes.
+
+| Code and test evidence | Main baseline | PR head |
+| --- | --- | --- |
+| [UniXNU/UniXNU-sheng#406](https://github.com/UniXNU/UniXNU-sheng/pull/406) | `d08f67e108e3a123ad42b42c308fbc417da20951` | `560727df128e62689394291aec23551df0a2065d` |
+| [UniXNU/UniXNU-sheng#407](https://github.com/UniXNU/UniXNU-sheng/pull/407) | `d08f67e108e3a123ad42b42c308fbc417da20951` | `ffc110068efbf90f00bb62134762a736a2c44847` |
+| [UniXNU/NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `6ab6bdbdcfaf2eaf4fe756620d4a5d413f67ef97` |
+
+- **Content ordering** ([#406](https://github.com/UniXNU/UniXNU-sheng/pull/406)). Addresses [UniXNU-sheng#366](https://github.com/UniXNU/UniXNU-sheng/issues/366). Cursor swaps go to the head of the queue, content swaps go to the tail and one swap is shown per refresh, so content waited for as long as the cursor moved. A content swap can now go first when it does not affect cursor plane order, and the newest cursor position joins the same refresh. [UniXNU-sheng#403](https://github.com/UniXNU/UniXNU-sheng/pull/403) handles the same problem another way. Both edit the same patch file, so only one can merge. `dpu-sched=0` restores the old order, see [boot arguments](../m2v/GPU_BOOT_ARGS_REFERENCE.md).
+- **Odd video crops** ([#407](https://github.com/UniXNU/UniXNU-sheng/pull/407)). A 4:2:0 plane is fetched in 2x2 blocks. The driver refused odd crop edges, so a video window partly off screen fell back to GPU composition. Odd source edges now move inward by one pixel and the destination stays. The `[planes why]` row in `kern.unixnu_disp_diag` names the reason for a refusal.
+- **Driver** ([NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172)). The PR head is the driver source that runs on the tablet. It mainly covers memory lifetime, reentrant YCbCr conversion, A740 ordering and the shader cache. It includes code from the unmerged [#162](https://github.com/UniXNU/NativeMetal/pull/162) (InSnh-Gd), [#156](https://github.com/UniXNU/NativeMetal/pull/156) (breezeczz), [#154](https://github.com/UniXNU/NativeMetal/pull/154) (ye3912) and [#110](https://github.com/UniXNU/NativeMetal/pull/110) (daggeryu). Rebase and drop the duplicates if those merge first. The AIR C ABI goes to 7 and the cache format to 15.
+- **Device** (Xiaomi Pad 6S Pro, 12 GiB, macOS 27.3 `26C5035r`, internal panel at 120 Hz, `dpu-layers=4`, full boot arguments not recorded).
+
+| Scene | Before | After |
+| --- | --- | --- |
+| Picture in picture plus a second video, cursor moving | One frame waited up to 2.235 s | 82.3 content frames per second on average over 94 one second samples, every content frame the compositor submitted was shown, 97% in the worst second |
+| Video window partly off screen, 1385x858 source crop | 88 of 95 frames refused | Two 30 second runs, all 1841 frames trimmed and shown on a hardware plane, no visible line at the edge |
+| Playback and full screen changes, about 9 minutes | No data for the same scene | GPU buffers peaked at 884 MiB and ended at 530 to 565 MiB |
+
+- **Host**. `check-sheng-dpu9-frontend-host.py`, `check-swap-diag-host.py`, `check-plane-diag-host.py` and `check-display-standby-host.py` passed. Both display sources compile with the 26C5035r arm64e kernel arguments. No kernel was linked. For NativeMetal, all 156 Rust and 109 Objective-C++ tests passed. On main the BC and UBWC companion tests fail. The driver PR corrects both. `test_air_v6_unit` linked with Mesa fails 9 checks on main and 9 on the driver PR. The driver PR fixes `fc-harvest`. The new failure is a check that still expects cache format 14.
+- **Known limits**. After the lock screen WindowServer keeps about 1.4 GiB of GPU buffers. The reclaim change does not fix that and the cause is unknown. After a 34 minute sleep it held 1,429 MiB, with a peak of 2,046 MiB. Chrome web video submitted no separate video layer, so the odd crop change does not affect it. One 34 minute sleep was tested, with no failed display submission. Several hours of continuous use were not tested.
+- **Next**. Build an image from the PR heads, retest and compare with `dpu-sched=0`. Track the buffers kept after the lock screen separately.
 
 ### 2026-12-30 A740 texture barriers and SYSMEM clears
 

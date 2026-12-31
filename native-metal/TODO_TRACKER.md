@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-30
+- **更新时间**：2026-12-31
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -12,6 +12,31 @@
 ---
 
 ## 1. 当前总体状态
+
+### 2026-12-31 sheng 内容帧排序, 奇数裁剪视频和驱动内存回收
+
+**待合并**. 三个 PR 均未合并, 提交已通过主机测试. 实机结果来自同时包含这些改动的构建. 驱动源码与 PR 提交完全相同. 两个显示 PR 没有单独上机, 当时的内核还含其他改动.
+
+| 代码及验证记录 | 主线基准 | PR 提交 |
+| --- | --- | --- |
+| [UniXNU/UniXNU-sheng#406](https://github.com/UniXNU/UniXNU-sheng/pull/406) | `d08f67e108e3a123ad42b42c308fbc417da20951` | `560727df128e62689394291aec23551df0a2065d` |
+| [UniXNU/UniXNU-sheng#407](https://github.com/UniXNU/UniXNU-sheng/pull/407) | `d08f67e108e3a123ad42b42c308fbc417da20951` | `ffc110068efbf90f00bb62134762a736a2c44847` |
+| [UniXNU/NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `6ab6bdbdcfaf2eaf4fe756620d4a5d413f67ef97` |
+
+- **内容帧排序** ([#406](https://github.com/UniXNU/UniXNU-sheng/pull/406)). 对应 [UniXNU-sheng#366](https://github.com/UniXNU/UniXNU-sheng/issues/366). 光标交换插在队头, 内容交换排在队尾, 每次刷新只显示一个, 光标持续移动时内容一直轮不到. 现在只要内容交换不影响光标层顺序, 就可以先显示, 并在同一次刷新中合入最新光标位置. [UniXNU-sheng#403](https://github.com/UniXNU/UniXNU-sheng/pull/403) 用另一种方法处理同一问题, 两者改同一个补丁文件, 只能合入一个. `dpu-sched=0` 恢复原顺序, 见 [启动参数](../m2v/GPU_BOOT_ARGS_REFERENCE.md).
+- **奇数裁剪视频** ([#407](https://github.com/UniXNU/UniXNU-sheng/pull/407)). 4:2:0 平面按 2x2 取样, 驱动原来拒绝奇数边的裁剪, 视频窗口部分移出屏幕时整帧退回 GPU 合成. 现在奇数源边向内收 1 像素, 目标矩形不变. `kern.unixnu_disp_diag` 的 `[planes why]` 行写明拒绝原因.
+- **驱动** ([NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172)). PR 提交就是平板上运行的驱动源码. 主要内容是内存生命周期, YCbCr 转换重入, A740 执行顺序和着色器缓存. 其中包含尚未合并的 [#162](https://github.com/UniXNU/NativeMetal/pull/162) (InSnh-Gd), [#156](https://github.com/UniXNU/NativeMetal/pull/156) (breezeczz), [#154](https://github.com/UniXNU/NativeMetal/pull/154) (ye3912) 和 [#110](https://github.com/UniXNU/NativeMetal/pull/110) (daggeryu) 的代码, 这些 PR 先合并时需变基去重. AIR C ABI 升到 7, 缓存格式升到 15.
+- **实机** (小米平板 6S Pro, 12 GiB, macOS 27.3 `26C5035r`, 内屏 120 Hz, `dpu-layers=4`, 未记录完整启动参数).
+
+| 场景 | 改动前 | 改动后 |
+| --- | --- | --- |
+| 画中画加第二路视频, 持续移动光标 | 单帧最长等待 2.235 s | 94 个 1 秒采样平均每秒显示 82.3 个内容帧, 合成器提交的内容帧全部显示, 最差一秒为 97% |
+| 视频窗口部分移出屏幕, 源裁剪 1385x858 | 95 帧中 88 帧被拒 | 两次各 30 秒, 1841 帧收边后全部走硬件平面, 边缘无可见线条 |
+| 播放和全屏切换, 约 9 分钟 | 未记录同条件数据 | GPU 缓冲峰值 884 MiB, 结束时 530 至 565 MiB |
+
+- **主机**. `check-sheng-dpu9-frontend-host.py`, `check-swap-diag-host.py`, `check-plane-diag-host.py`, `check-display-standby-host.py` 通过. 两个显示源文件可按 26C5035r arm64e 内核参数编译, 未链接内核. NativeMetal 的 Rust 156 项和 Objective-C++ 109 项全部通过. 主线自身的 BC 和 UBWC companion 用例失败, 已在驱动 PR 中修正. 链接 Mesa 的 `test_air_v6_unit` 在主线和驱动 PR 上各有 9 项失败. 驱动 PR 修好 `fc-harvest` 一项, 新增一项是测试仍按缓存格式 14 检查.
+- **已知边界**. 锁屏后 WindowServer 会留下约 1.4 GiB GPU 缓冲, 内存回收改动没有解决, 原因未定位. 睡眠 34 分钟后读到 1429 MiB, 峰值 2046 MiB. Chrome 网页视频没有提交独立视频层, 不受奇数裁剪改动影响. 睡眠只测过一次 34 分钟, 显示提交无失败. 数小时连续使用未测.
+- **下一步**. 用 PR 提交构建镜像复测, 与 `dpu-sched=0` 对照. 单独排查锁屏后的缓冲占用.
 
 ### 2026-12-30 A740 纹理屏障和 SYSMEM 清屏
 

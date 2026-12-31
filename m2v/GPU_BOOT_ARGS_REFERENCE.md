@@ -107,6 +107,7 @@ Minecraft R12 实机使用的完整内核参数配置见 [SHENG_MC120_OPTIMIZATI
 | `legacy-swap-time=0` | `1`（开启） | 关闭 `kLegacySwapInfoTime` 写入 |
 | `legacy-frame-info=0` | `1`（开启） | 关闭 `FrameInfo` 回调上报 |
 | `early-retire=0` | `1`（开启） | 关闭提前退休路径 |
+| `dpu-sched=0` | `1`（开启）`[待合入]` | `[待合入]` 关闭 `sheng` DPU 9.0 多层显示的内容帧排序，恢复光标交换始终在前的旧顺序（[UniXNU-sheng#406](https://github.com/UniXNU/UniXNU-sheng/pull/406)） |
 | `ca-triple-buffer=1` | 板级默认（`UniXNU-sheng/board.toml`） | 开启 CoreAnimation `CAMetalLayer` 三缓冲模式，避免 120 Hz 显示队列三帧卡死（参见 [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)） |
 | `ca-free-wakeup=1` | 板级默认（`UniXNU-sheng/board.toml`） | 在可用缓冲区释放时及时唤醒 CoreAnimation 提交等待方（参见 [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)） |
 | `edge-prime-cpu=N` | 上游 `-1`（关闭，历史 R16 显式传 `7`）；R12 本地 `7` `[本地实机已验证 / 待合入上游]` | 绑定 Edge/高优先调度主核（`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`；R12 本地默认 `7` 启用 CPU 7 渲染租约与 `WindowServer` 隔离，设 `-1` 下次引导关闭） |
@@ -154,6 +155,9 @@ SM8550-AB `GpuPowerProbe.cpp` 的 GPU OPP 档位表 `kGpuMHz[9]` 中，有效档
 | `NM_V2_ZERO_FULL_DESC_SLICE` | 默认关闭（选择性清零） | 未设、空串或首字符 `0` 为假；其余非空首字符为真（如 `1`，注意字符串 `false` 首字符亦判真） | 静态局部变量首次调用时缓存 | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | 开启后恢复每次整段清零描述符切片 |
 | `NATIVE_METAL_DISABLE_CS_TEX_UCHE` | 主线默认开启快速路径. [UniXNU/NativeMetal#155](https://github.com/UniXNU/NativeMetal/pull/155) 仅在 A740 上默认关闭. | 未设或空串使用芯片默认值. 首字符为 `0` 时开启快速路径, 其余非空值关闭. | 首次使用时缓存覆盖值 | `cpp/pm4-a740/src/ib_writer.cpp` → `emit_a740_barrier_ex` | 控制 `cs_to_cs_buf` 的着色器纹理快速路径, 不影响缓冲区路径. |
 | `NATIVE_METAL_DISABLE_FAST_CLEAR_SYNC` | 主线默认开启快速路径. [UniXNU/NativeMetal#155](https://github.com/UniXNU/NativeMetal/pull/155) 仅在 A740 上默认关闭. | 未设或空串使用芯片默认值. 首字符为 `0` 时开启快速路径, 其余非空值关闭. | 首次使用时缓存覆盖值 | `cpp/pm4-a740/src/ib_writer.cpp` → `emit_a740_sysmem_clear_sync` | 控制 A2D SYSMEM 清屏后是否只同步 CCU. 关闭后使用完整屏障. |
+| `NATIVE_METAL_A740_CLEAR_SYNC_MASK` | 主线无此变量. [UniXNU/NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172) 不设时不启用. | `0..15` | 首次使用时缓存 | `cpp/pm4-a740/src/ib_writer.cpp` | 实验用. 选择 A740 SYSMEM 清屏后发出的事件. |
+| `NATIVE_METAL_A740_CS_TEX_UCHE_STRICT_IMG` | 主线无此变量. [UniXNU/NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172) 默认关闭. | 仅 `1` 开启 | 首次使用时缓存 | `cpp/pm4-a740/src/ib_writer.cpp` | 实验用. 按图像写入状态决定纹理屏障能否走快速路径. |
+| `NATIVE_METAL_A740_GMEM_MIN_DRAWS` | 主线无此变量. [UniXNU/NativeMetal#172](https://github.com/UniXNU/NativeMetal/pull/172) 不设时用驱动阈值. | `1..256` | 首次使用时缓存 | `cpp/pm4-a740/src/a740_tuning.hpp` | 实验用. 调整渲染通道转入 GMEM 的最少绘制次数. |
 
 ## 7. 观测与诊断参数
 
