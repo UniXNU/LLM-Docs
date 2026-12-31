@@ -21,6 +21,17 @@ macOS locates Metal plugins at `/Library/GPUBundles/<MetalPluginName>.bundle` us
   ```
 - **Protocol conformance**: Clients (e.g., `MPSCommandBufferImageCache`) inspect objects via `conformsToProtocol:`. Declare conformance to all 19 protocols: `MTLBuffer`, `MTLTexture`, `MTLLibrary`, `MTLFunction`, `MTLComputePipelineState`, `MTLRenderPipelineState`, `MTLSamplerState`, `MTLDepthStencilState`, `MTLEvent`, `MTLSharedEvent`, `MTLFence`, `MTLCommandQueue`, `MTLCommandBuffer`, `MTLCommandEncoder`, `MTLComputeCommandEncoder`, `MTLRenderCommandEncoder`, `MTLBlitCommandEncoder`, `MTLHeap`, and `MTLBinaryArchive`.
 
+### 1.1 How System Information Identifies the GPU and the Chip
+
+System Information does not find GPUs through Metal: with a working Metal plugin alone, its Graphics/Displays page stays empty. The following comes from disassembling `SPDisplaysReporter` of macOS 27.2.1 and was checked by feeding other properties to that same module:
+
+- **Node**: It matches services named `sgx` (`IOServiceNameMatching("sgx")`) and reads the properties of the **first child**. The accelerator must be the first child of such a node.
+- **Properties**: `model` is the GPU's name, `gpu-core-count` its core count, and `MetalPluginName` decides whether Metal support is listed.
+- **Do not set `device_type = sgx`**: With it the vendor is always Apple and the GPU gets the chip's name. The cost of leaving it out is that this page lists no displays; System Settings > Displays is not affected.
+- **Chip name**: It comes from `product-soc-name` in the device tree's `/product`. XNU fills `machdep.cpu.brand_string` from it, and the Chip line of System Information and of the About page reads it too; without it they say `Unknown`. Change the name only: `hw.cpufamily` stays unknown, so that system libraries do not pick instructions for an Apple chip.
+
+Status: pending merge, `UniXNU-sheng` `58f8ebb3`. The same change was confirmed on `sheng` (12 GiB, macOS 27.3 `26C5035r`) in a local image: `Chip` reads `Snapdragon 8 Gen 2`, the GPU `Adreno 740` with 6 cores.
+
 ## 2. Required Private SPIs for Desktop and System Frameworks
 
 | Selector | Requirement and Observed Callers |
