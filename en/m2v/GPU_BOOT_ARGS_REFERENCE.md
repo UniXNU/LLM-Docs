@@ -172,3 +172,8 @@ Disabled by default; use only for profiling or fault reproduction:
 ## 8. Remaining Proposed Switches for the Sustained 120 FPS Roadmap (`[Proposed / Not yet implemented]`)
 
 The 15 unimplemented roadmap switch proposals targeting sustained `≥118 FPS` and native 3K `≥90 FPS` are tracked in [SHENG_120FPS_ROADMAP.md](../native-metal/SHENG_120FPS_ROADMAP.md#13-ack--qti-mechanism-fusion-and-proposed-switch-matrix) §1.3 and will be added to this reference once implemented and queued for integration testing.
+
+### OPD2511 D58
+- opd-empty=1 enables zero-update display queue barriers on the internal panel with macOS 26C5035r. Off by default. Omit to revert.
+- On D59, opd-empty=2 includes mode 1 and also retires the matching black frame through the original queue after the internal direct scanout store.
+- On D60, opd-wake=1 allows the 200000 microsecond report interval request to start up to 1.2 seconds of ALS sampling before the backlight comes on. It also enables paired black pixel writes on direct internal scanout. Omit to return to D59 behavior.

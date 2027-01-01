@@ -339,3 +339,15 @@
   - `UniXNU/UniXNU-sheng`：[UniXNU/UniXNU-sheng#335](https://github.com/UniXNU/UniXNU-sheng/pull/335)（合并 SHA `04345d718d6b9607e90074b23a3c30df30043d96`），补齐单层 DP 二段式 `CTL_1` 停管与失败槽位保活、热插拔代数令牌、引用计数 IFPC OOB（含活体 GX 检查与晚到 ACK 回收）及单层 UBWC 伴生态登记表；[UniXNU/UniXNU-sheng#336](https://github.com/UniXNU/UniXNU-sheng/pull/336)（合并 SHA `db0f873b6d90547d625a09c9f395d4856f3ac8b1`），补齐 64 位打包睡眠/开盖代数 CAS、背光唤醒定时器串行化与 600 ms 盲退、以及可中断面板上下电（`SHENG_PANEL_ERR_ABORTED = -1000`）。
 - 已知边界：`NativeMetal` `100be55` 上既有的 2 个 ObjC 用例失败（`test_library_specialized_function_cache` 与 `test_bc1_to_bc7_textures_uploads_and_blits`）未在本批改动中触及。
 - 下一步：在 `UniXNU-sheng` 更新 `configs/companion-pins.toml` 并发布 `v1.0.1` Tag/Release，随后在实机回归。
+
+### OPD2511 独立板级复核 · 2027-01-01
+
+OPPO Pad 5 Pro，SM8850P，macOS 27.3 26C5035r，内屏 3392×2400。D57 以 pmset displaysleepnow 触发休眠时，板级 NativeLegacyDisplay 拒绝无图层更新的请求，WindowServer 随后报告 IOMobileFramebufferSwapWait 等待 5 秒。电源按键请求已在等待时到达。D58 在原队列中处理这类空请求，未变更图层和外接屏。板级参数 opd-empty=1 开启，省略后可回退。主机模拟覆盖 768 处单比特变化与 10000 次完成。此结果不适用于 sheng。
+
+D58 实测 3 次空请求均成功完成，PanelSwapRejected 保持为 0，随后内屏黑帧仍出现 SwapWait 超时。直显配置未启用通用 CPU 提交完成开关。D59 在 opd-empty=2 时仅对已验证并完成写入的主内屏 3392×2400、更新掩码 0x80000007 的黑帧调用原完成流程。主机测试增加 96 项尺寸和掩码变化以及外接屏、直显模式等限制。
+
+D59 实机按常规和快速间隔分别执行 3 轮和 4 轮显示睡眠与唤醒。背光亮灭计数符合预期，拒收、锁存超时和 WindowServer 的 5 秒 SwapWait 超时均为 0。
+
+D59 实体按键唤醒、熄屏、再唤醒成功，首次亮屏因环境光传感器停采，corebrightnessd 等待约 1 秒。D60 允许在系统请求恢复 ALS 上报时提前恢复真实采样，受时间窗、合盖和系统休眠限制。直显内屏黑帧改用自然对齐的 64 位成对写入，保留原映射、行边界与 dsb。
+
+D60 在平板连续通过 3 轮常规、4 轮快速、3 轮熄屏 8 秒后唤醒的测试。原 5 秒 SwapWait 和 1 秒自动亮度超时均未出现。快速测试从唤醒请求到连续三次非零背光采样的中位数由 834 毫秒降到 298.5 毫秒。

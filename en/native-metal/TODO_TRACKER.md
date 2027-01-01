@@ -339,3 +339,15 @@
   - `UniXNU/UniXNU-sheng`: [UniXNU/UniXNU-sheng#335](https://github.com/UniXNU/UniXNU-sheng/pull/335) (merge SHA `04345d718d6b9607e90074b23a3c30df30043d96`), adding two-stage DP `CTL_1` stop with failed-stop slot pinning, hotplug event tokens, refcounted IFPC OOB (with live-GX check and late-ACK reconciliation), and the single-layer owned UBWC companion registry; [UniXNU/UniXNU-sheng#336](https://github.com/UniXNU/UniXNU-sheng/pull/336) (merge SHA `db0f873b6d90547d625a09c9f395d4856f3ac8b1`), adding packed 64-bit sleep/lid generation CAS, serialized backlight wake timers with 600 ms blind fallback, and abortable panel power (`SHENG_PANEL_ERR_ABORTED = -1000`).
 - Known boundaries: Two pre-existing ObjC test failures on `NativeMetal` `100be55` (`test_library_specialized_function_cache` and `test_bc1_to_bc7_textures_uploads_and_blits`) are untouched by this batch.
 - Next steps: Update `UniXNU-sheng` `configs/companion-pins.toml`, publish `v1.0.1` tag/release, and run hardware regression.
+
+### OPD2511 board check, 2027-01-01
+
+OPPO Pad 5 Pro, SM8850P, macOS 27.3 26C5035r, internal 3392×2400 panel. D57 rejected a zero-update request during pmset displaysleepnow. WindowServer then logged a five-second IOMobileFramebufferSwapWait while power key activity had already reached powerd. D58 handles this barrier on the original queue without a layer change. External displays are unaffected. Enable with opd-empty=1 and omit the argument to revert. Host simulation covered 768 single-bit changes and 10000 completions. These findings are specific to OPD2511.
+
+All three empty barriers completed on D58 and PanelSwapRejected stayed at zero. SwapWait still timed out after the following black frame. Direct scanout boots without the generic CPU retirement switches. With opd-empty=2, D59 also completes a validated 3392×2400 main panel black frame with update mask 0x80000007 after the real store. Host tests cover 96 additional bit changes plus output and direct scanout guards.
+
+On D59, three normal and four short interval display sleep/wake cycles on hardware produced the expected backlight transitions with zero rejected swaps, latch timeouts or five-second WindowServer SwapWait timeouts.
+
+The D59 power button woke the panel, blanked it and woke it again. On the first wake, corebrightnessd waited approximately one second for the paused light sensor. D60 lets the report interval request start real sampling early under a deadline and the existing lid and platform sleep gates. Direct internal panel clears use aligned paired stores while preserving the mapping, row bounds and dsb.
+
+D60 passed three normal, four short interval and three eight-second blank cycles on the tablet. Neither the five-second SwapWait nor the one-second auto-brightness timeout recurred. Median wake request to three consecutive nonzero brightness samples in the short interval test fell from 834 ms to 298.5 ms.
