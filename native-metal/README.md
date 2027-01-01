@@ -41,6 +41,8 @@
 - **7 组 bit-exact 黄金用例**：`function_constants_solid`、`msaa4x_depth_stencil_16vp`、`swizzle_blit_heap_indirect`、`edr_rgba16f_nocopy_linear`、`ycbcr_420v`、`ycbcr_420f`、`ycbcr_p010_x420`；`probe_tile_pipeline` 不支持。
 - **高频私有 SPI**：桌面实测 145 条记录中，`spi_newLinearTexture` 142 次、`spi_requiredLinearTextureBPR` 2 次、`degraded_msaa_single_sample` 1 次。
 
+函数专用化与共享缓冲区 Metal I/O 待合并，参见[验证记录](TODO_TRACKER.md)。
+
 ## 2. 技术栈分工与分层架构
 
 ```text

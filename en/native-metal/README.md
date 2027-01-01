@@ -41,6 +41,8 @@ Data collected on `sheng` (SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×20
 - **7 bit-exact golden tests**: `function_constants_solid`, `msaa4x_depth_stencil_16vp`, `swizzle_blit_heap_indirect`, `edr_rgba16f_nocopy_linear`, `ycbcr_420v`, `ycbcr_420f`, `ycbcr_p010_x420`; `probe_tile_pipeline` is unsupported.
 - **High-frequency private SPI**: Out of 145 desktop observations, `spi_newLinearTexture` occurred 142 times, `spi_requiredLinearTextureBPR` 2 times, and `degraded_msaa_single_sample` 1 time.
 
+See [pending function specialization and shared-buffer Metal I/O coverage](TODO_TRACKER.md).
+
 ## 2. Technology Stack Split and Layered Architecture
 
 ```text

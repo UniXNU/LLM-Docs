@@ -214,6 +214,15 @@
 
 ---
 
+### 2027-01-02 Metal 3 function constants and local I/O
+
+Pending review against UniXNU/NativeMetal `90c350e100bfe0d0b0a9c9de296ecc5b570b50d9`. Both changes are independent of each other and the Metal 4 frontend.
+
+- [Function constants](https://github.com/UniXNU/NativeMetal/pull/188), head `12a28d0e7ca428d9cc047fcde85232af0cb87933`. A required constant reports true before specialization and false afterwards. Optional declarations alone report false.
+- [Local reads](https://github.com/UniXNU/NativeMetal/pull/189), head `fd1339128d0bba84cba0a9fabdc53ade2726e482`. Enqueue reserves order and commit publishes work without parking a worker on an uncommitted buffer. Supports shared buffers, raw memory and chunked LZFSE. Texture loads, private buffers and other compression formats are unsupported. Custom scratch allocators, priority, in-flight limits and unretained reference semantics remain open.
+- Agent self-tests passed on combined commit `216952f5ffe360fa60fba28a0ea7e0aa87eb2327`. AIR-enabled host tests covered constant status, cancellation, callbacks, invalid ranges, EOF and a truncated compression header. Set NM_MESA_SRC and NM_MESA_BUILD to matching Mesa source and host build directories and run `NMV2_OBJC_TEST_FILTER=metal3_ python3 tools/run_objc_tests.py`.
+- Xiaomi Pad 6S Pro (sheng), A740, macOS 27.3 (26C5035r). Test processes loaded the temporary signed driver. Boot arguments were not recorded. Direct queries verified the specialization transition. MetalBench 1.4.1 verified constant 13, a 16 KiB async load and a byte-exact 256 KiB LZFSE round trip. A750 and sustained load are untested.
+
 ## 2. `UniXNU/NativeMetal` PR Merge Summary (`feat/a740-bringup`)
 
 > All 18 PRs (`UniXNU/NativeMetal#1`–`#18`) have been merged into `feat/a740-bringup` via a two-parent merge chain (with 2 post-merge integration fixes at `e27eb323b04fa9c914827677c4e6a0851dbb6392`), followed by `nm01`–`nm04a` optimization commits (`9cc52aeb` / `87877edc`).

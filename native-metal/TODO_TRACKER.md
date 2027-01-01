@@ -214,6 +214,15 @@
 
 ---
 
+### 2027-01-02 Metal 3 函数常量与本地 I/O
+
+待合并。基线 UniXNU/NativeMetal `90c350e100bfe0d0b0a9c9de296ecc5b570b50d9`。两项互相独立，不依赖 Metal 4 前端。
+
+- [函数常量](https://github.com/UniXNU/NativeMetal/pull/188)，投稿版本 `12a28d0e7ca428d9cc047fcde85232af0cb87933`。需要赋值的常量在函数专用化前返回真，专用化后返回假。仅有可选常量时返回假。
+- [本地文件读取](https://github.com/UniXNU/NativeMetal/pull/189)，投稿版本 `fd1339128d0bba84cba0a9fabdc53ade2726e482`。入队先保留顺序，提交时发布工作。避免尚未提交的请求占用工作线程。支持共享缓冲区、原始内存和 LZFSE 分块。纹理、私有缓冲区和其他压缩格式未支持。尚未实现自定义暂存分配、优先级、在途上限和非持有引用语义。
+- Agent 自测通过。合并测试版本 `216952f5ffe360fa60fba28a0ea7e0aa87eb2327`，主机启用 AIR 编译器，覆盖常量状态、取消、回调、范围错误、文件截断和损坏的压缩头。设置 NM_MESA_SRC 和 NM_MESA_BUILD 指向匹配的 Mesa 源码与主机构建目录后，运行 `NMV2_OBJC_TEST_FILTER=metal3_ python3 tools/run_objc_tests.py`。
+- 实机为 Xiaomi Pad 6S Pro（sheng），A740，macOS 27.3（26C5035r）。临时签名驱动由测试进程加载，启动参数未记录。直接查询验证专用化前后状态。MetalBench 1.4.1 的常量 13、16 KiB 异步读取、256 KiB LZFSE 逐字节回读全部通过。未验证 A750 或长期负载。
+
 ## 2. `UniXNU/NativeMetal` PR 合并汇总（`feat/a740-bringup`）
 
 > 下表列出 `UniXNU/NativeMetal#1`–`#18` 全部 PR；均已通过双父合并链合入 `feat/a740-bringup`（含 2 笔合入后集成修复，总合入基线 `e27eb323b04fa9c914827677c4e6a0851dbb6392`），随后在其上推送了 `nm01`–`nm04a` 优化提交（`9cc52aeb` / `87877edc`）。
