@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-30
+- **更新时间**：2027-01-01
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -12,6 +12,63 @@
 ---
 
 ## 1. 当前总体状态
+
+### 2027-01-01 IOSurface 重新导入时等待旧映射销毁
+
+**待合并**. 代码 PR 为草稿. 主机测试通过. 实机结果来自同时包含其他未合并改动的驱动, 没有单独用这个提交上机.
+
+| 代码及验证记录 | 主线基准 | PR 提交 |
+| --- | --- | --- |
+| [UniXNU/NativeMetal#182](https://github.com/UniXNU/NativeMetal/pull/182) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `b90109616777abf9e346545b3e5f8cef5fc998f9` |
+
+- **现象**. macOS 27.3 上, Chrome 播放视频时缩放窗口会闪. Chrome 的显卡进程退出重启, 转储写着 `Failed to create MTLTexture plane view for IOSurface`, `newTextureWithDescriptor:iosurface:plane:` 返回 nil, `rc=-10`.
+- **原因**. Chrome 释放视频帧的纹理后, 很快又为同一表面重新创建. 旧映射要先销毁, 销毁可能返回 `NM_V2_DESTROY_PENDING`. 导入只回收一次, 等一次空闲, 仍未完成就放弃. 其他线程同时提交或释放内存时, 销毁会推迟到等待开始时还不存在的 fence, 所以空闲之后仍可能未完成.
+- **改动**. 两条导入路径在 2 秒内反复等待和回收. 一直不完成的销毁仍返回原来的错误.
+- **实机** (小米平板 6S Pro, 12 GiB, macOS 27.3 `26C5035r`). 测试程序反复创建并释放 NV12 表面的两个平面, 每轮 10 秒, 一轮单独运行, 一轮另有两个线程提交.
+
+| 驱动 | 没有得到的纹理 |
+| --- | --- |
+| 主线加其他未合并改动 | 554 / 115,662 |
+| 再加 `night/integration` | 681 / 113,002 |
+| 再加本改动 | 0 / 88,248 |
+
+- **主机**. 新用例让销毁连续 1, 5, 24 次以及一直返回未完成, 只重试一次时失败, 改动后通过. Objective-C++ 逐项运行 65/67, 主线同样失败其余两项, 由 [#86](https://github.com/UniXNU/NativeMetal/pull/86) 和 [#173](https://github.com/UniXNU/NativeMetal/pull/173) 修正.
+- **已知边界**. 报告闪屏的用户还没有确认 Chrome 窗口不再闪. 拖动窗口时的闪现没有单独复现, 推测是同一原因. A750 未测. `night/surface-keep` 延长空闲映射的保留时间并让两个平面共用映射, 会减少这种情况, 但仍只重试一次.
+- **下一步**. 在 Chrome 中复测缩放和拖动, 并用 PR 提交单独构建驱动上机.
+
+### 2026-12-31 sheng 内容帧排序, 奇数裁剪视频和驱动内存回收
+
+**待合并**. 以下 PR 均未合并, 各自已通过主机测试. 实机结果来自同时包含这些改动及其他改动的构建, 没有单独用这些提交上机.
+
+| 代码及验证记录 | 主线基准 | PR 提交 |
+| --- | --- | --- |
+| [UniXNU/UniXNU-sheng#406](https://github.com/UniXNU/UniXNU-sheng/pull/406) | `d08f67e108e3a123ad42b42c308fbc417da20951` | `560727df128e62689394291aec23551df0a2065d` |
+| [UniXNU/UniXNU-sheng#407](https://github.com/UniXNU/UniXNU-sheng/pull/407) | `d08f67e108e3a123ad42b42c308fbc417da20951` | `ffc110068efbf90f00bb62134762a736a2c44847` |
+| [UniXNU/NativeMetal#173](https://github.com/UniXNU/NativeMetal/pull/173) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `1779fa97c7a331886aa4516e8c98ce32ecfc7c0f` |
+| [UniXNU/NativeMetal#174](https://github.com/UniXNU/NativeMetal/pull/174) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `f2a7c28091af308a973a1e72e8535afae9efff92` |
+| [UniXNU/NativeMetal#178](https://github.com/UniXNU/NativeMetal/pull/178) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `d47ada9d3f19dcfb97ca75c8d09ac3a94deb6d7b` |
+| [UniXNU/NativeMetal#179](https://github.com/UniXNU/NativeMetal/pull/179) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `812805edc43e76afd62a36a39bc05d776ab5be21` |
+| [UniXNU/NativeMetal#175](https://github.com/UniXNU/NativeMetal/pull/175) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `1f08f503e9c1686bc53a94c2a0dd35ecce80ccf6` |
+| [UniXNU/NativeMetal#177](https://github.com/UniXNU/NativeMetal/pull/177) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `c9e2271ab3978f0032ff4c56be98ea3aeba1c2a4` |
+| [UniXNU/NativeMetal#176](https://github.com/UniXNU/NativeMetal/pull/176) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `3cc4fe9bc65ad9060793ee757309f7119ab78160` |
+
+- **内容帧排序** ([#406](https://github.com/UniXNU/UniXNU-sheng/pull/406)). 对应 [UniXNU-sheng#366](https://github.com/UniXNU/UniXNU-sheng/issues/366). 光标交换插在队头, 内容交换排在队尾, 每次刷新只显示一个, 光标持续移动时内容一直轮不到. 现在只要内容交换不影响光标层顺序, 就可以先显示, 并在同一次刷新中合入最新光标位置. [UniXNU-sheng#403](https://github.com/UniXNU/UniXNU-sheng/pull/403) 用另一种方法处理同一问题, 两者改同一个补丁文件, 只能合入一个. `dpu-sched=0` 恢复原顺序, 见 [启动参数](../m2v/GPU_BOOT_ARGS_REFERENCE.md).
+- **奇数裁剪视频** ([#407](https://github.com/UniXNU/UniXNU-sheng/pull/407)). 4:2:0 平面按 2x2 取样, 驱动原来拒绝奇数边的裁剪, 视频窗口部分移出屏幕时整帧退回 GPU 合成. 现在奇数源边向内收 1 像素, 目标矩形不变. `kern.unixnu_disp_diag` 的 `[planes why]` 行写明拒绝原因.
+- **驱动内存回收** ([#174](https://github.com/UniXNU/NativeMetal/pull/174), [#178](https://github.com/UniXNU/NativeMetal/pull/178), [#179](https://github.com/UniXNU/NativeMetal/pull/179), 依次依赖). 限制待处理的 CPU 写入记录并解开命令缓冲与队列的循环引用. YCbCr 转换提交时不再持有缓存锁, 避免完成回调重入时死锁. 缓冲, 堆和导入的内存等最后一次使用的 fence 退役后回收.
+- **A740 执行顺序** ([#175](https://github.com/UniXNU/NativeMetal/pull/175), [#177](https://github.com/UniXNU/NativeMetal/pull/177)). 线性目标上读取当前颜色附件的重叠图元在 SYSMEM 通道启用 `FLUSH_PER_OVERLAP`. 计算着色器对线性, 别名和 bindless 图像的写入都会标记, `CP_WAIT_FOR_ME` 推迟到命令处理器读取前.
+- **资源冲突跟踪** ([#176](https://github.com/UniXNU/NativeMetal/pull/176)). 写入只作废同一后备资源的读缓存. M4 主机基准中读写混合场景快 39% 至 57%, 纯读和纯写慢 12% 至 19%.
+- **测试修正** ([#173](https://github.com/UniXNU/NativeMetal/pull/173)). UBWC companion 用例按 #145 之后的释放时机断言.
+- **实机** (小米平板 6S Pro, 12 GiB, macOS 27.3 `26C5035r`, 内屏 120 Hz, `dpu-layers=4`, 未记录完整启动参数).
+
+| 场景 | 改动前 | 改动后 |
+| --- | --- | --- |
+| 画中画加第二路视频, 持续移动光标 | 单帧最长等待 2.235 s | 94 个 1 秒采样平均每秒显示 82.3 个内容帧, 合成器提交的内容帧全部显示, 最差一秒为 97% |
+| 视频窗口部分移出屏幕, 源裁剪 1385x858 | 95 帧中 88 帧被拒 | 两次各 30 秒, 1841 帧收边后全部走硬件平面, 边缘无可见线条 |
+| 播放和全屏切换, 约 9 分钟 | 未记录同条件数据 | GPU 缓冲峰值 884 MiB, 结束时 530 至 565 MiB |
+
+- **主机**. `check-sheng-dpu9-frontend-host.py`, `check-swap-diag-host.py`, `check-plane-diag-host.py`, `check-display-standby-host.py` 通过. 两个显示源文件可按 26C5035r arm64e 内核参数编译, 未链接内核. NativeMetal 每个 PR 的 Rust 和 C++ 测试全部通过. Objective-C++ 逐项运行, 只有 BC 和 UBWC companion 两项失败, 主线同样失败, 由 [#86](https://github.com/UniXNU/NativeMetal/pull/86) 和 [#173](https://github.com/UniXNU/NativeMetal/pull/173) 修正.
+- **已知边界**. 锁屏后 WindowServer 会留下约 1.4 GiB GPU 缓冲, 内存回收改动没有解决, 原因未定位. 睡眠 34 分钟后读到 1429 MiB, 峰值 2046 MiB. Chrome 网页视频没有提交独立视频层, 不受奇数裁剪改动影响. 睡眠只测过一次 34 分钟, 显示提交无失败. 数小时连续使用未测.
+- **下一步**. 用 PR 提交构建镜像复测, 与 `dpu-sched=0` 对照. 单独排查锁屏后的缓冲占用.
 
 ### 2026-12-30 A740 纹理屏障和 SYSMEM 清屏
 

@@ -107,6 +107,7 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | `legacy-swap-time=0` | `1` (enabled) | Disable `kLegacySwapInfoTime` reporting |
 | `legacy-frame-info=0` | `1` (enabled) | Disable `FrameInfo` callback reporting |
 | `early-retire=0` | `1` (enabled) | Disable early-retire path |
+| `dpu-sched=0` | `1` (enabled) `[Pending upstream]` | `[Pending upstream]` Turn off content ordering for `sheng` DPU 9.0 multi-layer display and restore the old order, where cursor swaps always go first ([UniXNU-sheng#406](https://github.com/UniXNU/UniXNU-sheng/pull/406)) |
 | `ca-triple-buffer=1` | Board default (`UniXNU-sheng/board.toml`) | Enable CoreAnimation `CAMetalLayer` triple-buffering to avoid 3-frame display-queue stalls at 120 Hz (see [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) and [../reports/TestTodo.md](../reports/TestTodo.md)) |
 | `ca-free-wakeup=1` | Board default (`UniXNU-sheng/board.toml`) | Wake CoreAnimation submit waiters promptly when a free buffer returns (see [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) and [../reports/TestTodo.md](../reports/TestTodo.md)) |
 | `edge-prime-cpu=N` | Upstream `-1` (disabled; historical R16 passed `7`); R12 local `7` `[Hardware-verified locally / Pending upstream]` | Pin Edge/high-priority prime core (`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`; R12 local default `7` enables CPU 7 render lease and `WindowServer` isolation; `-1` disables on next boot) |

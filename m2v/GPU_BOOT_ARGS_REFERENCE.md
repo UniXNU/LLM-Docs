@@ -107,6 +107,7 @@ Minecraft R12 实机使用的完整内核参数配置见 [SHENG_MC120_OPTIMIZATI
 | `legacy-swap-time=0` | `1`（开启） | 关闭 `kLegacySwapInfoTime` 写入 |
 | `legacy-frame-info=0` | `1`（开启） | 关闭 `FrameInfo` 回调上报 |
 | `early-retire=0` | `1`（开启） | 关闭提前退休路径 |
+| `dpu-sched=0` | `1`（开启）`[待合入]` | `[待合入]` 关闭 `sheng` DPU 9.0 多层显示的内容帧排序，恢复光标交换始终在前的旧顺序（[UniXNU-sheng#406](https://github.com/UniXNU/UniXNU-sheng/pull/406)） |
 | `ca-triple-buffer=1` | 板级默认（`UniXNU-sheng/board.toml`） | 开启 CoreAnimation `CAMetalLayer` 三缓冲模式，避免 120 Hz 显示队列三帧卡死（参见 [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)） |
 | `ca-free-wakeup=1` | 板级默认（`UniXNU-sheng/board.toml`） | 在可用缓冲区释放时及时唤醒 CoreAnimation 提交等待方（参见 [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md) 与 [../reports/TestTodo.md](../reports/TestTodo.md)） |
 | `edge-prime-cpu=N` | 上游 `-1`（关闭，历史 R16 显式传 `7`）；R12 本地 `7` `[本地实机已验证 / 待合入上游]` | 绑定 Edge/高优先调度主核（`UniXNU-sheng/patches/xnu-12377/sheng-edge-prime-cpu.patch`；R12 本地默认 `7` 启用 CPU 7 渲染租约与 `WindowServer` 隔离，设 `-1` 下次引导关闭） |
