@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-31
+- **更新时间**：2027-01-01
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -12,6 +12,29 @@
 ---
 
 ## 1. 当前总体状态
+
+### 2027-01-01 IOSurface 重新导入时等待旧映射销毁
+
+**待合并**. 代码 PR 为草稿. 主机测试通过. 实机结果来自同时包含其他未合并改动的驱动, 没有单独用这个提交上机.
+
+| 代码及验证记录 | 主线基准 | PR 提交 |
+| --- | --- | --- |
+| [UniXNU/NativeMetal#182](https://github.com/UniXNU/NativeMetal/pull/182) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `b90109616777abf9e346545b3e5f8cef5fc998f9` |
+
+- **现象**. macOS 27.3 上, Chrome 播放视频时缩放窗口会闪. Chrome 的显卡进程退出重启, 转储写着 `Failed to create MTLTexture plane view for IOSurface`, `newTextureWithDescriptor:iosurface:plane:` 返回 nil, `rc=-10`.
+- **原因**. Chrome 释放视频帧的纹理后, 很快又为同一表面重新创建. 旧映射要先销毁, 销毁可能返回 `NM_V2_DESTROY_PENDING`. 导入只回收一次, 等一次空闲, 仍未完成就放弃. 其他线程同时提交或释放内存时, 销毁会推迟到等待开始时还不存在的 fence, 所以空闲之后仍可能未完成.
+- **改动**. 两条导入路径在 2 秒内反复等待和回收. 一直不完成的销毁仍返回原来的错误.
+- **实机** (小米平板 6S Pro, 12 GiB, macOS 27.3 `26C5035r`). 测试程序反复创建并释放 NV12 表面的两个平面, 每轮 10 秒, 一轮单独运行, 一轮另有两个线程提交.
+
+| 驱动 | 没有得到的纹理 |
+| --- | --- |
+| 主线加其他未合并改动 | 554 / 115,662 |
+| 再加 `night/integration` | 681 / 113,002 |
+| 再加本改动 | 0 / 88,248 |
+
+- **主机**. 新用例让销毁连续 1, 5, 24 次以及一直返回未完成, 只重试一次时失败, 改动后通过. Objective-C++ 逐项运行 65/67, 主线同样失败其余两项, 由 [#86](https://github.com/UniXNU/NativeMetal/pull/86) 和 [#173](https://github.com/UniXNU/NativeMetal/pull/173) 修正.
+- **已知边界**. 报告闪屏的用户还没有确认 Chrome 窗口不再闪. 拖动窗口时的闪现没有单独复现, 推测是同一原因. A750 未测. `night/surface-keep` 延长空闲映射的保留时间并让两个平面共用映射, 会减少这种情况, 但仍只重试一次.
+- **下一步**. 在 Chrome 中复测缩放和拖动, 并用 PR 提交单独构建驱动上机.
 
 ### 2026-12-31 sheng 内容帧排序, 奇数裁剪视频和驱动内存回收
 

@@ -2,7 +2,7 @@
 
 > **Language**: [简体中文](../../native-metal/TODO_TRACKER.md) | English
 
-- **Last Updated**: 2026-12-31
+- **Last Updated**: 2027-01-01
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
 - **Hardware Baseline**: Xiaomi Pad 6S Pro (`sheng`, 8 / 12 GiB, SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×2032 @ 120 Hz`), macOS 27.3 `26C5035r`
 - **Key Boot Args**: `gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0` (default `gpu_backend = "native"`); see [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) for the 120 Hz benchmark suite
@@ -12,6 +12,29 @@
 ---
 
 ## 1. Current Overall Status
+
+### 2027-01-01 Wait for the old mapping when an IOSurface is imported again
+
+**Pending merge**. The code PR is a draft. Host tests passed. Device results come from a driver that held this change together with other unmerged changes. This head has not run on hardware alone.
+
+| Code and test evidence | Main baseline | PR head |
+| --- | --- | --- |
+| [UniXNU/NativeMetal#182](https://github.com/UniXNU/NativeMetal/pull/182) | `2ff51c48d99817a3ae586108388e8a3af4cd219b` | `b90109616777abf9e346545b3e5f8cef5fc998f9` |
+
+- **Symptom**. On macOS 27.3 a Chrome window that plays video flashes while it is resized. Chrome's GPU process exits and starts again. Its dump says `Failed to create MTLTexture plane view for IOSurface`, because `newTextureWithDescriptor:iosurface:plane:` returned nil with `rc=-10`.
+- **Cause**. Chrome releases the textures of a video frame and soon creates them again for the same surface. The old mapping has to go first, and its destroy can answer `NM_V2_DESTROY_PENDING`. The import reaped once, waited for idle once and gave up. While other threads submit or free memory, the destroy is put off to a fence that did not exist when the wait began, so it can still be pending after the GPU went idle.
+- **Change**. Both import paths wait and reap again for up to two seconds. A destroy that never finishes still returns the same error.
+- **Device** (Xiaomi Pad 6S Pro, 12 GiB, macOS 27.3 `26C5035r`). A test program creates and releases both planes of NV12 surfaces for 10 seconds, once alone and once with two more threads that submit work.
+
+| Driver | Missing textures |
+| --- | --- |
+| Main with other unmerged changes | 554 / 115,662 |
+| The same plus `night/integration` | 681 / 113,002 |
+| That one with this change | 0 / 88,248 |
+
+- **Host**. A new case makes the destroy answer pending 1, 5 and 24 times in a row, and then forever. It fails with a single retry and passes with the change. Objective-C++, one test at a time: 65 of 67. The other two also fail on main, and [#86](https://github.com/UniXNU/NativeMetal/pull/86) and [#173](https://github.com/UniXNU/NativeMetal/pull/173) correct them.
+- **Known limits**. The user who reported the flash has not yet confirmed that the Chrome window stopped flashing. The jump seen while dragging a window was not reproduced separately and is assumed to have the same cause. A750 not tested. `night/surface-keep` keeps idle mappings longer and lets both planes share one, which makes this case rarer, but it still retries only once.
+- **Next**. Retest resizing and dragging in Chrome, and run a driver built from the PR head alone.
 
 ### 2026-12-31 sheng content ordering, odd video crops and driver memory reclaim
 
