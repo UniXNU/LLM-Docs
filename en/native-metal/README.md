@@ -8,6 +8,9 @@ This document defines the **active mainline GPU architecture** `NativeMetal` on 
 - **16 KiB CPU + 4 KiB SMMU (`ArmSmmu4K`) hybrid page table and SM8550 DPU 9.0 architecture**: See [HYBRID_PAGE_TABLE_AND_DPU.md](HYBRID_PAGE_TABLE_AND_DPU.md)
 - **Legacy `m2v` archive (deprecated, not recommended for new ports)**: See [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md) for historical `m2v` regression benchmarks and 120 Hz pitfalls, and [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md) for archived `m2v + Turnip` notes
 
+
+For the pending opt-in Metal 4 frontend, see the [tracker](TODO_TRACKER.md) and [process settings](../m2v/GPU_BOOT_ARGS_REFERENCE.md).
+
 ## 1. Measured Adreno 740 (`sheng`) Hardware Contract and Ceilings
 
 Data collected on `sheng` (SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×2032 @ 120 Hz`, macOS 27.3 `26C5035r`) under an isolated baseline without capture interference:

@@ -145,6 +145,12 @@ In `GpuPowerProbe.cpp` (`kGpuMHz[9]` on SM8550-AB), valid OPP levels `1..8` map 
 
 ## 6. `UniXNU/NativeMetal` Process Environment Variables (`[Hardware-verified locally / Pending upstream]`)
 
+**Metal 4 (pending)**. Set these per process before device creation. See [dependencies and validation](../native-metal/TODO_TRACKER.md).
+
+- `NM_V2_ENABLE_METAL4=1` enables the partial frontend. It defaults off. `NM_V2_DISABLE_METAL4=1` takes precedence.
+- `NM_MTL4_ML_ENABLE_HTP=1` allows the installed FastRPC companion. `NM_MTL4_ML_DISABLE_HTP=1` takes precedence. Use `NM_MTL4_ML_FORCE_HTP=1` only for testing. Check backend counters for fallback.
+- `NM_MTL4_ML_HTP_MIN_MACS` sets the multiply-accumulate threshold. FP16 defaults to 2097152. FP32 defaults to CPU execution. `NM_MTL4_HMX_PREWARM=1` prewarms eligible FP16 matrices. Set `NM_MTL4_ML_LOG` for diagnostics.
+
 | Environment Variable | Default Behavior | Rollback / Override Parsing | Caching & Timing | Parse Site | Purpose |
 | --- | --- | --- | --- | --- | --- |
 | `NM_V2_COHERENT_CLIENT_IOSURFACE` | Enabled for non-compositor processes | `0` / `false` / `FALSE` / `off` / `OFF` (trimmed) disables | `OnceLock` cached on first check | `rust/backend-xnu-adreno/src/lib.rs` | Allows non-compositor external IOSurfaces to request WB-IS RW coherent imports (forced off for `WindowServer`/`backboardd`) |

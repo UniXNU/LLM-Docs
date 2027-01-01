@@ -145,6 +145,12 @@ SM8550-AB `GpuPowerProbe.cpp` 的 GPU OPP 档位表 `kGpuMHz[9]` 中，有效档
 
 ## 6. `UniXNU/NativeMetal` 进程环境变量（`[本地实机已验证 / 待合入上游]`）
 
+**Metal 4（待合并）**。仅作用于当前进程。设备创建前设置。参见[代码依赖与验证](../native-metal/TODO_TRACKER.md)。
+
+- `NM_V2_ENABLE_METAL4=1` 启用部分前端，默认关闭。`NM_V2_DISABLE_METAL4=1` 优先禁用。
+- `NM_MTL4_ML_ENABLE_HTP=1` 允许使用已安装的 FastRPC 组件。`NM_MTL4_ML_DISABLE_HTP=1` 优先禁用。`NM_MTL4_ML_FORCE_HTP=1` 仅用于测试。通过后端计数检查回退。
+- `NM_MTL4_ML_HTP_MIN_MACS` 控制乘加次数门槛，FP16 默认 2097152，FP32 默认不卸载到 HTP。`NM_MTL4_HMX_PREWARM=1` 为符合条件的 FP16 矩阵预热。设置 `NM_MTL4_ML_LOG` 可启用诊断。
+
 | 环境变量 | 默认行为 | 回退 / 覆盖规则 | 缓存与生效时机 | 解析位置 | 作用说明 |
 | --- | --- | --- | --- | --- | --- |
 | `NM_V2_COHERENT_CLIENT_IOSURFACE` | 非合成器进程默认开启 | 设为 `0` / `false` / `FALSE` / `off` / `OFF` 关闭（忽略首尾空白） | `OnceLock` 首次检查时缓存 | `rust/backend-xnu-adreno/src/lib.rs` | 允许非合成器客户端外部 IOSurface 请求 WB-IS RW 一致性导入（`WindowServer`/`backboardd` 强制关闭） |

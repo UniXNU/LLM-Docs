@@ -8,6 +8,9 @@
 - **16 KiB CPU + 4 KiB SMMU（`ArmSmmu4K`）混合页表与 SM8550 DPU 9.0 架构详情**：见 [HYBRID_PAGE_TABLE_AND_DPU.md](HYBRID_PAGE_TABLE_AND_DPU.md)
 - **历史 `m2v` 归档（已弃用，不建议新移植采用）**：回归对照指标与 120 Hz 避坑参考见 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md)，历史 `m2v + Turnip` 指南见 [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)
 
+
+按需开启的 Metal 4 前端待合并。参见[进度记录](TODO_TRACKER.md)和[进程变量](../m2v/GPU_BOOT_ARGS_REFERENCE.md)。
+
 ## 1. Adreno 740（`sheng`）实测硬件契约与上限
 
 数据采自 `sheng`（SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）无录制干扰隔离基线：

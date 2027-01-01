@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-30
+- **更新时间**：2027-01-02
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -12,6 +12,26 @@
 ---
 
 ## 1. 当前总体状态
+
+### 2027-01-02 Metal 4 提交队列、参数表与张量执行
+
+待合并。基线为 UniXNU/NativeMetal `90c350e100bfe0d0b0a9c9de296ecc5b570b50d9`。下表记录投稿分支，不代表已合入主线。优先合入前端，再依次合入张量、机器学习（ML）和 Hexagon 张量处理器（HTP）。反馈和参数表改动分别在前端和张量之后审查。合并时保留提交祖先关系。若压缩合并，先更新后续分支。
+
+| 代码 PR | 前置 | PR head |
+| --- | --- | --- |
+| [#167](https://github.com/UniXNU/NativeMetal/pull/167) | main | `796ad3fb3847a1c7212b1ad874b7786df7aa5a87` |
+| [#168](https://github.com/UniXNU/NativeMetal/pull/168) | [#167](https://github.com/UniXNU/NativeMetal/pull/167) | `3b9942eea1f3ca6c090e7aa9ae57979aabb7205a` |
+| [#169](https://github.com/UniXNU/NativeMetal/pull/169) | [#168](https://github.com/UniXNU/NativeMetal/pull/168) | `7817b94a0929cfc28476114d5b5c4d606d2b06e4` |
+| [#170](https://github.com/UniXNU/NativeMetal/pull/170) | [#169](https://github.com/UniXNU/NativeMetal/pull/169) | `4092583cb6eff58ac50ca9cd0e19f466a9b6175a` |
+| [#186](https://github.com/UniXNU/NativeMetal/pull/186) | [#167](https://github.com/UniXNU/NativeMetal/pull/167) | `f956295612ef78bdba7b54d042205b3571617394` |
+| [#187](https://github.com/UniXNU/NativeMetal/pull/187) | [#168](https://github.com/UniXNU/NativeMetal/pull/168) | `7069f7597e1d976e65351033fbd5b39fc41a02f4` |
+
+- 变更动机：上游加入队列容量限制后，Metal 4 从录制队列转交命令缓冲时未转移计数。空提交提前返回内存不足。现在先预留目标槽，再释放原槽。回归测试要求共享事件达到目标值后才触发反馈。
+- 反馈使用首个和末个已接受命令缓冲的驱动时间。参数表按描述符限制绑定，缓冲、纹理和采样器上限分别为 31、128 和 16。默认策略及开关见[进程变量](../m2v/GPU_BOOT_ARGS_REFERENCE.md)。
+- 自测：Agent 在本地合并版本 `1ad3fa3026ed25ac6ad830b002dcc2e3ac653d4d` 运行 14 项 Metal 4 主机用例。默认关闭、显式禁用、传统队列和稀疏区域测试通过。复现命令为 `NM_V2_ENABLE_METAL4=1 NMV2_OBJC_TEST_FILTER=metal4 python3 tools/run_objc_tests.py`。
+- 实机自测通过，待合并。Xiaomi Pad 6S Pro（sheng），Adreno 740，macOS 27.3（26C5035r）。进程加载合并版签名驱动，启用前端。Apple add_arrays 65536 个值全部正确，反馈时间有序，32 个缓冲槽的描述符被拒绝。三角形探针最初误用 4 倍多重采样参考值。单采样三角形每区覆盖 5120 像素，符合面积及历史单采样结果。强制 HTP 时 11 个 FP16 算子共 121 次执行，回退 0 次。未单独安装各分支。启动参数未记录。
+- 限制：未声明整个 Metal 4 GPU 家族。HTP 需要已安装的 FastRPC 组件，只覆盖支持的算子。未验证其他 GPU、长期压力或通用 Core ML 加速。上述 PR 不含实验版的 MetalFX、硬件光追及全局家族开关。
+
 
 ### 2026-12-30 A740 纹理屏障和 SYSMEM 清屏
 

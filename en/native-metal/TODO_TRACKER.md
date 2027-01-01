@@ -2,7 +2,7 @@
 
 > **Language**: [简体中文](../../native-metal/TODO_TRACKER.md) | English
 
-- **Last Updated**: 2026-12-30
+- **Last Updated**: 2027-01-02
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
 - **Hardware Baseline**: Xiaomi Pad 6S Pro (`sheng`, 8 / 12 GiB, SM8550-AB, Adreno 740 `chip_id=0x43050a01`, `3048×2032 @ 120 Hz`), macOS 27.3 `26C5035r`
 - **Key Boot Args**: `gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0` (default `gpu_backend = "native"`); see [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md) for the 120 Hz benchmark suite
@@ -12,6 +12,26 @@
 ---
 
 ## 1. Current Overall Status
+
+### 2027-01-02 Metal 4 queues, argument tables and tensor execution
+
+Pending upstream review against UniXNU/NativeMetal `90c350e100bfe0d0b0a9c9de296ecc5b570b50d9`. Merge the frontend first, then tensors, machine learning (ML) and the Hexagon Tensor Processor (HTP). Review feedback after the frontend and table limits after tensors. Preserve ancestry when merging or restack successors after a squash.
+
+| Code review | Prerequisite | PR head |
+| --- | --- | --- |
+| [#167](https://github.com/UniXNU/NativeMetal/pull/167) | main | `796ad3fb3847a1c7212b1ad874b7786df7aa5a87` |
+| [#168](https://github.com/UniXNU/NativeMetal/pull/168) | [#167](https://github.com/UniXNU/NativeMetal/pull/167) | `3b9942eea1f3ca6c090e7aa9ae57979aabb7205a` |
+| [#169](https://github.com/UniXNU/NativeMetal/pull/169) | [#168](https://github.com/UniXNU/NativeMetal/pull/168) | `7817b94a0929cfc28476114d5b5c4d606d2b06e4` |
+| [#170](https://github.com/UniXNU/NativeMetal/pull/170) | [#169](https://github.com/UniXNU/NativeMetal/pull/169) | `4092583cb6eff58ac50ca9cd0e19f466a9b6175a` |
+| [#186](https://github.com/UniXNU/NativeMetal/pull/186) | [#167](https://github.com/UniXNU/NativeMetal/pull/167) | `f956295612ef78bdba7b54d042205b3571617394` |
+| [#187](https://github.com/UniXNU/NativeMetal/pull/187) | [#168](https://github.com/UniXNU/NativeMetal/pull/168) | `7069f7597e1d976e65351033fbd5b39fc41a02f4` |
+
+- Queue admission limits exposed a missing slot transfer when moving a recording between queues. An empty commit reported out-of-memory before its wait was satisfied. Reserve on the destination before releasing the source slot. The regression requires feedback to wait for the shared event.
+- Feedback uses driver times from the first and last accepted recordings. Tables snapshot descriptor limits, with at most 31 buffers, 128 textures and 16 samplers. See [process settings](../m2v/GPU_BOOT_ARGS_REFERENCE.md).
+- Agent host validation on local integration `1ad3fa3026ed25ac6ad830b002dcc2e3ac653d4d` passed 14 Metal 4 cases plus default-off, explicit-disable, classic queue and sparse region checks. Run `NM_V2_ENABLE_METAL4=1 NMV2_OBJC_TEST_FILTER=metal4 python3 tools/run_objc_tests.py` from the component root.
+- Device self-test passed, pending upstream merge. Xiaomi Pad 6S Pro (sheng), Adreno 740, macOS 27.3 (26C5035r). A test process loaded the signed integration driver with the frontend enabled. Apple add_arrays matched all 65,536 values, feedback times were ordered and a 32-buffer descriptor was rejected. The triangle probe initially used a 4x MSAA reference. Single-sample coverage matched both area and the earlier single-sample result at 5,120 pixels per region. Forcing HTP yielded 121 dispatches across 11 FP16 operations with zero fallback. Individual branches were not installed separately. Boot arguments were not recorded.
+- Limits: the full Metal 4 GPU family remains unadvertised. HTP needs the installed FastRPC companion and only handles supported operations. Other GPUs, long stress runs and general Core ML acceleration remain unverified. The experimental MetalFX, hardware ray tracing and global family changes are outside this series.
+
 
 ### 2026-12-30 A740 texture barriers and SYSMEM clears
 
