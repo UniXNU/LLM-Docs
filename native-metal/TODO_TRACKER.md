@@ -26,7 +26,7 @@
 
 - **构建开关**. Rust 使用环境变量 `NM_A6XX=1`, 编译器使用 `-DNM_A6XX=1`, 两者同时选择 Adreno 690. 默认仍为 A7xx. 间接命令缓冲区和曲面细分在 A7xx 上保持关闭.
 - **主机**. 每个提交均通过 `verify_schemas.py`, `verify_mesa_pin.py`, `run_cpp_tests.py` 和 `cargo test --workspace`. 因缺少 `cffdump` 跳过包解码核对. A7xx 的 Objective-C 运行时测试通过. 两种 GPU 的 macOS 27 插件均构建通过.
-- **实机**. Radxa Dragon Q8B (SC8280XP, Adreno 690), macOS 27.3.1 (26C91). 1049 项小型 Metal 测试中, `#194` 提交有 981 项与 M1 Ultra 结果相同, `#192` 提交有 883 项. `#193` 未单独运行. `#194` 提交的桌面, Safari 和 WebGL 渲染正确.
+- **实机**. Radxa Dragon Q8B (SC8280XP, Adreno 690), macOS 27.3.1 (26C91). 1049 项小型 Metal 测试中, 与 M1 Ultra 结果相同的项数: `#192` 提交 883, `#193` 提交 928, `#194` 提交 981. `#194` 提交的桌面, Safari 和 WebGL 渲染正确.
 - **计算模糊**. 若计算函数的线程只访问自己的 imageblock 像素, 则不需要工作组屏障. 保留屏障时, 32x32 工作组的寄存器会溢出到内存. 在 Adreno 690 上, 1440p 下 Safari 叠加 6 至 20 层模糊, 每帧计算耗时有屏障时为 14 至 23 ms, 去掉后为 3 至 4 ms. 该数据在较早的基准 `46e522a` 上测得.
 - **下一步**. 在 A740 上测试 `#191`: 模糊, 整数目标清除, 超过 16 个顶点属性的管线. `#191` 合并后, `#194` 即可满足 `pr-guard` 的文件数限制.
 
