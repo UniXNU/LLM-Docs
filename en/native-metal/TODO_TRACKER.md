@@ -13,6 +13,23 @@
 
 ## 1. Current Overall Status
 
+### 2027-01-02 Adreno 690 port
+
+**Pending Merge**. Four pull requests, each on top of the one before, on main `ad9c3c73d621cbc8bb000a9ad49753fbf02b0c12`. Hardware results are from Adreno 690. Not verified on A740 or A750.
+
+| Code | Contents | PR head |
+| --- | --- | --- |
+| [UniXNU/NativeMetal#191](https://github.com/UniXNU/NativeMetal/pull/191) | Shared with A740: GPU timestamps, 31 vertex attributes, AIR intrinsics, compute blurs, formats | `8d464662ff6cb2ad31671f63e676c294922711c5` |
+| [UniXNU/NativeMetal#192](https://github.com/UniXNU/NativeMetal/pull/192) | Adreno 690 base | `f7196384dcdffc08ae7c64684591e0a741b7d914` |
+| [UniXNU/NativeMetal#193](https://github.com/UniXNU/NativeMetal/pull/193) | Indirect command buffers | `31bd59dabca2a30ec4e8bd6cdfcb5e8225ca90fd` |
+| [UniXNU/NativeMetal#194](https://github.com/UniXNU/NativeMetal/pull/194) | Tessellation, `stage_in` in kernels | `ff82c3d8ea76ee8282aae54b3a9370a1f2bc5496` |
+
+- **Build switch**. `NM_A6XX=1` for the Rust crates and `-DNM_A6XX=1` for the compiler select Adreno 690. The default stays A7xx. Indirect command buffers and tessellation stay off on A7xx.
+- **Host**. `verify_schemas.py`, `verify_mesa_pin.py`, `run_cpp_tests.py` and `cargo test --workspace` pass on every commit. The packet check was skipped because `cffdump` was missing. The Objective-C runtime tests pass for A7xx. The macOS 27 plugin builds for both GPUs.
+- **Device**. Radxa Dragon Q8B (SC8280XP, Adreno 690), macOS 27.3.1 (26C91). Of 1049 small Metal tests 981 give the same result as on an M1 Ultra at the head of `#194`, and 883 at the head of `#192`. `#193` has not been run by itself. Desktop, Safari and WebGL render correctly at the head of `#194`.
+- **Compute blurs**. A kernel whose threads only touch their own imageblock texel needs no workgroup barrier. With the barrier the registers of a 32x32 group spill to memory. On Adreno 690, Safari with 6 to 20 layers of blur at 1440p took 14 to 23 ms of compute per frame with the barrier and 3 to 4 ms without, measured on the earlier base `46e522a`.
+- **Next**. Run `#191` on A740: blurs, clears of integer targets, pipelines with more than 16 vertex attributes. `#194` passes the file limit of `pr-guard` once `#191` is merged.
+
 ### 2026-12-30 Shared fixes from the Adreno 690 port
 
 **Merged** as `dc88fd09d9bc7fd7fbafe0eb373c8cb27a5d740a` on 2027-01-02. The PR head passed host tests and has not been run on any device. Not verified on A740 or A750.
