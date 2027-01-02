@@ -15,7 +15,7 @@
 
 ### 2026-12-30 Shared fixes from the Adreno 690 port
 
-**In progress**. The code PR is an unmerged draft. The PR head passed host tests and has not been run on any device. Not verified on A740 or A750.
+**Merged** as `dc88fd09d9bc7fd7fbafe0eb373c8cb27a5d740a` on 2027-01-02. The PR head passed host tests and has not been run on any device. Not verified on A740 or A750.
 
 | Code and test evidence | Main baseline | PR head |
 | --- | --- | --- |
@@ -24,7 +24,7 @@
 - **Changes**. Bresenham lines. Hazards of UBWC mip levels. Multisample depth and stencil resolve by drawing. XR10 companion surfaces start with what the CPU has written. Shader caches work in the sandbox of WebKit's GPU process. Depth-stencil copies of mips and array slices. Mesh and tile pipelines return an error. Views of the first slice of a tiled mipmapped array. Primitive restart for strips only. sRGB multisample resolve averages linear values.
 - **Device**. Radxa Dragon Q8B (SC8280XP, Adreno 690), macOS 27.3 (26C5035r) and 27.3.1 (26C91). The same commits run inside a driver ported to this GPU and based on `46e522a`, not on the PR head.
 - **Host**. `verify_schemas.py`, `verify_mesa_pin.py`, `run_cpp_tests.py` and `cargo test --workspace` pass. The packet check was skipped because `cffdump` was missing. The macOS 27 plugin builds.
-- **Next**. Run the PR head on A740: lines, 4x resolves of sRGB, depth and stencil, and mip chains drawn level by level.
+- **Next**. Run main on A740: lines, 4x resolves of sRGB, depth and stencil, and mip chains drawn level by level.
 
 ### 2026-12-30 A740 texture barriers and SYSMEM clears
 
